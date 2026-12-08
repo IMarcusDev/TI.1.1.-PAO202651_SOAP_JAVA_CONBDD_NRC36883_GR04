@@ -15,11 +15,11 @@ import java.util.Set;
  * 1. No logged-in user (no session or blank token) -> /login
  * 2. Employee-only screen (/deposito) and the user is not "Empleado" -> /menu
  *
- * A Cliente reaches /retiro, /transferencia, /movimientos and /cuenta: those controllers
+ * A Cliente reaches /retiro, /transferencia, /movimientos, /cuenta and /conversion: those controllers
  * always use the account stored in session at login, never one taken from the form.
  */
 @WebFilter(filterName = "AuthFilter",
-    urlPatterns = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta"})
+    urlPatterns = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
 public class AuthFilter extends HttpFilter {
   // Must match the user type names returned by the server (USUARIO_TIPOS)
   public static final String ROL_EMPLEADO = "Empleado";

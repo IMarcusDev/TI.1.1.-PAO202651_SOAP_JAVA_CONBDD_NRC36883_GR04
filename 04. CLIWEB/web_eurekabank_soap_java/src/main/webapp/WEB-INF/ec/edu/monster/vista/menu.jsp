@@ -36,6 +36,11 @@
                 <span class="card__title">Mi cuenta</span>
                 <span class="card__text">Datos del cliente, cuenta y saldo</span>
             </a>
+            <a class="card" href="${ctx}/conversion">
+                <span class="card__icon" aria-hidden="true">$</span>
+                <span class="card__title">Conversión de saldo</span>
+                <span class="card__text">Equivalente del saldo en otra moneda</span>
+            </a>
             <a class="card" href="${ctx}/movimientos">
                 <span class="card__icon" aria-hidden="true">C</span>
                 <span class="card__title">Consultar movimientos</span>
