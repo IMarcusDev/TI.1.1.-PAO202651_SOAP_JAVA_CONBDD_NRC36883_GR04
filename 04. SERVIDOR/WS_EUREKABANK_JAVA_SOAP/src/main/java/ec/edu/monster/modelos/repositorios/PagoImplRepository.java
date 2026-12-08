@@ -50,8 +50,20 @@ public class PagoImplRepository implements PagoRepository {
 
   @Override
   public Pago getPagoParaActualizar(Connection connection, String referencia) throws Exception {
+    // Lock only the PAGOS row: locking the joined ESTABLECIMIENTOS row too would deadlock
+    // with a concurrent payment whose INSERT checks that row's foreign key.
+    try (PreparedStatement lock = connection.prepareStatement(
+      "SELECT ID_PAGO FROM PAGOS WHERE REFERENCIA = ? FOR UPDATE"
+    )) {
+      lock.setString(1, referencia);
+      try (ResultSet locked = lock.executeQuery()) {
+        if (!locked.next())
+          return null;
+      }
+    }
+
     try (PreparedStatement statement = connection.prepareStatement(
-      CONSULTA + " WHERE p.REFERENCIA = ? FOR UPDATE"
+      CONSULTA + " WHERE p.REFERENCIA = ?"
     )) {
       statement.setString(1, referencia);
 

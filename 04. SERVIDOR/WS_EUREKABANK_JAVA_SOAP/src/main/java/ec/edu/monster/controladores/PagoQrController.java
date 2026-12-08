@@ -135,16 +135,15 @@ public class PagoQrController {
 
     String clave = claveIdempotencia.trim();
     String origenId = sesion.codigo();
+    String token = CodigoQrService.extraerToken(contenidoQr);
+    MovimientoController.validarImporte(importe);
+    BigDecimal monto = importe.setScale(2, RoundingMode.UNNECESSARY);
 
     // Un formulario reenviado con la misma clave devuelve el pago original sin debitar otra vez.
-    PagoRealizado repetido = pagoRepetido(clave, origenId);
+    PagoRealizado repetido = pagoRepetido(clave, origenId, token, monto);
     if (repetido != null)
       return repetido;
 
-    String token = CodigoQrService.extraerToken(contenidoQr);
-    MovimientoController.validarImporte(importe);
-
-    BigDecimal monto = importe.setScale(2, RoundingMode.UNNECESSARY);
     double valor = monto.doubleValue();
     LocalDateTime ahora = LocalDateTime.now();
 
@@ -157,6 +156,11 @@ public class PagoQrController {
         Cuenta[] cuentas = bloquearCuentas(connection, origenId, e.cuentaReceptora());
         Cuenta origen = cuentas[0];
         Cuenta comercio = cuentas[1];
+
+        // A simultaneous resubmit may have committed while this one waited for the lock:
+        // abort so the catch below answers with that payment instead of "Saldo insuficiente".
+        if (pagoRepo.getPagoPorClave(clave) != null)
+          throw new Exception(MovimientoController.ERROR_REGISTRO);
 
         if (valor > origen.getSaldo())
           throw new Exception(SALDO_INSUFICIENTE);
@@ -185,7 +189,7 @@ public class PagoQrController {
       // UNIQUE, se deshace entero y responde con el pago que sí se registró.
       if (!MovimientoController.ERROR_REGISTRO.equals(e.getMessage()))
         throw e;
-      PagoRealizado registrado = pagoRepetido(clave, origenId);
+      PagoRealizado registrado = pagoRepetido(clave, origenId, token, monto);
       if (registrado != null)
         return registrado;
       throw e;
@@ -341,11 +345,21 @@ public class PagoQrController {
 
   // --- Apoyo
 
-  private static PagoRealizado pagoRepetido(String clave, String origenId) throws Exception {
+  // The same key is only a resubmit when payer, QR and amount all match; otherwise it is
+  // a different payment reusing the key, which is rejected.
+  private static PagoRealizado pagoRepetido(String clave, String origenId, String token, BigDecimal monto)
+      throws Exception {
     Pago pago = leer(() -> pagoRepo.getPagoPorClave(clave));
     if (pago == null)
       return null;
-    if (!origenId.equals(pago.cuentaOrigen()))
+    if (!origenId.equals(pago.cuentaOrigen()) || pago.importe().compareTo(monto) != 0)
+      throw new Exception(CLAVE_IDEMPOTENCIA_USADA);
+    CodigoQr qr = leer(() -> {
+      try (Connection connection = DBConfig.getConnection()) {
+        return establecimientoRepo.getCodigoQrPorToken(connection, token);
+      }
+    });
+    if (qr == null || qr.id() != pago.idQr())
       throw new Exception(CLAVE_IDEMPOTENCIA_USADA);
 
     Cuenta origen = leer(() -> cuentaRepo.getCuenta(origenId));
