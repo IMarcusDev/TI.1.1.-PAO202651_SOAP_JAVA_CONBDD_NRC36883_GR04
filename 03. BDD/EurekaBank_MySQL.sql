@@ -4,6 +4,13 @@
 /*==============================================================*/
 
 
+-- Pagos con QR: se eliminan primero porque apuntan a CUENTAS, USUARIOS y MOVIMIENTOS.
+drop table if exists PAGOS;
+
+drop table if exists CODIGOS_QR;
+
+drop table if exists ESTABLECIMIENTOS;
+
 drop table if exists CUENTAS;
 
 drop table if exists MOVIMIENTOS;
@@ -118,3 +125,98 @@ alter table PERFILES add constraint FK_RELATIONSHIP_7 foreign key (ID_PERFIL)
 alter table USUARIOS add constraint FK_RELATIONSHIP_5 foreign key (ID_TIPO_USUARIO)
       references USUARIO_TIPOS (ID_TIPO_USUARIO) on delete restrict on update restrict;
 
+/*==============================================================*/
+/* Pagos con códigos QR (Parte 2 del taller Mashup)             */
+/*==============================================================*/
+
+/*==============================================================*/
+/* Table: ESTABLECIMIENTOS                                      */
+/*==============================================================*/
+-- Comercio que recibe pagos; su cuenta receptora es una cuenta existente (una por comercio).
+create table ESTABLECIMIENTOS
+(
+   ID_ESTABLECIMIENTO   int not null auto_increment,
+   NOMBRE               varchar(120) not null,
+   RUC                  varchar(20) not null,
+   DIRECCION            varchar(200),
+   TELEFONO             varchar(20),
+   CORREO               varchar(120),
+   ID_CUENTA_RECEPTORA  varchar(30) not null,
+   ESTADO               varchar(20) not null default 'ACTIVO',
+   ID_EMPLEADO_REGISTRO varchar(30),
+   FECHA_REGISTRO       datetime,
+   primary key (ID_ESTABLECIMIENTO),
+   unique key AK_RUC_ESTABLECIMIENTO (RUC),
+   unique key AK_CUENTA_RECEPTORA (ID_CUENTA_RECEPTORA)
+);
+
+/*==============================================================*/
+/* Table: CODIGOS_QR                                            */
+/*==============================================================*/
+-- El QR solo contiene EUREKABANK|PAY|<TOKEN>. FECHA_EXPIRACION null = no expira.
+create table CODIGOS_QR
+(
+   ID_QR                int not null auto_increment,
+   ID_ESTABLECIMIENTO   int not null,
+   TOKEN                char(36) not null,
+   ESTADO               varchar(20) not null default 'ACTIVO',
+   FECHA_CREACION       datetime,
+   FECHA_EXPIRACION     datetime null,
+   primary key (ID_QR),
+   unique key AK_TOKEN_QR (TOKEN)
+);
+
+/*==============================================================*/
+/* Table: PAGOS                                                 */
+/*==============================================================*/
+-- Un pago con QR. CLAVE_IDEMPOTENCIA única: un formulario reenviado no paga dos veces.
+create table PAGOS
+(
+   ID_PAGO              int not null auto_increment,
+   REFERENCIA           varchar(50) not null,
+   ID_CUENTA_ORIGEN     varchar(30) not null,
+   ID_ESTABLECIMIENTO   int not null,
+   ID_QR                int not null,
+   IMPORTE              decimal(15,2) not null,
+   MONEDA               char(3) not null default 'USD',
+   ESTADO               varchar(20) not null default 'PAGADO',
+   CLAVE_IDEMPOTENCIA   varchar(64) not null,
+   ID_MOVIMIENTO        int not null,
+   FECHA_PAGO           datetime not null,
+   ANULADO_POR          varchar(30) null,
+   MOTIVO_ANULACION     varchar(200) null,
+   FECHA_ANULACION      datetime null,
+   ID_MOVIMIENTO_ANULACION int null,
+   primary key (ID_PAGO),
+   unique key AK_REFERENCIA_PAGO (REFERENCIA),
+   unique key AK_CLAVE_IDEMPOTENCIA (CLAVE_IDEMPOTENCIA),
+   constraint CK_IMPORTE_PAGO check (IMPORTE > 0),
+   constraint CK_ESTADO_PAGO check (ESTADO in ('PAGADO', 'ANULADO'))
+);
+
+alter table ESTABLECIMIENTOS add constraint FK_ESTABLECIMIENTO_CUENTA foreign key (ID_CUENTA_RECEPTORA)
+      references CUENTAS (ID_CUENTA) on delete restrict on update restrict;
+
+alter table ESTABLECIMIENTOS add constraint FK_ESTABLECIMIENTO_EMPLEADO foreign key (ID_EMPLEADO_REGISTRO)
+      references USUARIOS (ID_USUARIO) on delete restrict on update restrict;
+
+alter table CODIGOS_QR add constraint FK_QR_ESTABLECIMIENTO foreign key (ID_ESTABLECIMIENTO)
+      references ESTABLECIMIENTOS (ID_ESTABLECIMIENTO) on delete restrict on update restrict;
+
+alter table PAGOS add constraint FK_PAGO_CUENTA_ORIGEN foreign key (ID_CUENTA_ORIGEN)
+      references CUENTAS (ID_CUENTA) on delete restrict on update restrict;
+
+alter table PAGOS add constraint FK_PAGO_ESTABLECIMIENTO foreign key (ID_ESTABLECIMIENTO)
+      references ESTABLECIMIENTOS (ID_ESTABLECIMIENTO) on delete restrict on update restrict;
+
+alter table PAGOS add constraint FK_PAGO_QR foreign key (ID_QR)
+      references CODIGOS_QR (ID_QR) on delete restrict on update restrict;
+
+alter table PAGOS add constraint FK_PAGO_MOVIMIENTO foreign key (ID_MOVIMIENTO)
+      references MOVIMIENTOS (ID_MOVIMIENTO) on delete restrict on update restrict;
+
+alter table PAGOS add constraint FK_PAGO_MOVIMIENTO_ANULACION foreign key (ID_MOVIMIENTO_ANULACION)
+      references MOVIMIENTOS (ID_MOVIMIENTO) on delete restrict on update restrict;
+
+alter table PAGOS add constraint FK_PAGO_ANULADO_POR foreign key (ANULADO_POR)
+      references USUARIOS (ID_USUARIO) on delete restrict on update restrict;

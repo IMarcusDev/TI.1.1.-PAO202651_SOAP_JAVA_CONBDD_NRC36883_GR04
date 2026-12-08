@@ -246,7 +246,8 @@ public class MovimientoController {
   }
 
   //revisado y aprovado por Marcos Escobar
-  private static Cuenta bloquear(Connection connection, String id, String noExiste, String inactiva) throws Exception {
+  // También lo usan los pagos con QR (PagoQrController).
+  public static Cuenta bloquear(Connection connection, String id, String noExiste, String inactiva) throws Exception {
     Cuenta cuenta = id == null ? null : cuentaRepo.getCuentaParaActualizar(connection, id);
 
     if (cuenta == null)
