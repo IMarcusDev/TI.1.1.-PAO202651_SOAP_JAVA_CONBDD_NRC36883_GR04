@@ -61,6 +61,14 @@
             <version>4.0.3</version>
             <scope>test</scope>
         </dependency>
+        <!-- Jakarta JSON-P implementation: Payara provides it when deployed;
+             tests run outside Payara, so they need it to parse the rates API JSON -->
+        <dependency>
+            <groupId>org.eclipse.parsson</groupId>
+            <artifactId>parsson</artifactId>
+            <version>1.1.7</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
