@@ -1,5 +1,6 @@
 package ec.edu.monster.controladores;
 
+import ec.edu.monster.filtros.AuthFilter;
 import ec.edu.monster.modelos.dto.HistorialPagos;
 import ec.edu.monster.modelos.servicios.PagoQrService;
 import ec.edu.monster.ws.pagoqr.EstadosEnum;
@@ -76,8 +77,12 @@ public class HistorialPagosController extends HttpServlet {
     return token instanceof String value && !value.isBlank() ? value : null;
   }
 
-  // Account stored at login for a Cliente, or null for an employee
+  // Account stored at login for a Cliente, or null for an employee; the role decides,
+  // never the mere presence of an account in the session
   private static String cuentaCliente(HttpSession session) {
+    if (!AuthFilter.ROL_CLIENTE.equals(session.getAttribute("tipoUsuario"))) {
+      return null;
+    }
     Object cuenta = session.getAttribute("cuenta");
     return cuenta instanceof String value && !value.isBlank() ? value : null;
   }

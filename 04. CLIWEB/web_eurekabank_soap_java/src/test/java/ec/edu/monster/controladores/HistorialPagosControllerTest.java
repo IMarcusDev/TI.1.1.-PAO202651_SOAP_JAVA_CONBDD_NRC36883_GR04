@@ -86,6 +86,20 @@ class HistorialPagosControllerTest {
   }
 
   @Test
+  void roleDecidesNotAStrayAccountInSession() throws Exception {
+    // An Empleado session that happens to hold "cuenta" still queries the typed account
+    when(session.getAttribute("cuenta")).thenReturn("00100001");
+    when(request.getParameter("cuenta")).thenReturn("00200002");
+    when(service.historialPagos("abc123", "00200002")).thenReturn(vacio);
+
+    controller.doGet(request, response);
+
+    verify(service).historialPagos("abc123", "00200002");
+    verify(service, never()).historialPagos("abc123", "00100001");
+    verify(request).setAttribute("cuenta", "00200002");
+  }
+
+  @Test
   void clienteAlwaysQueriesTheOwnAccount() throws Exception {
     givenCliente();
     when(request.getParameter("cuenta")).thenReturn("00200002");
