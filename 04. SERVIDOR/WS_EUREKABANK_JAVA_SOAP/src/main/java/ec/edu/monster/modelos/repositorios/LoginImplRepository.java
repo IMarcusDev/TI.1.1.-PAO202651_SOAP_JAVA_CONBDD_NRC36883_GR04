@@ -5,6 +5,7 @@
 package ec.edu.monster.modelos.repositorios;
 
 import ec.edu.monster.config.DBConfig;
+import ec.edu.monster.modelos.data.Cliente;
 import ec.edu.monster.modelos.data.Perfil;
 import ec.edu.monster.modelos.data.Usuario;
 import ec.edu.monster.modelos.interfaces.LoginRepository;
@@ -112,6 +113,43 @@ public class LoginImplRepository implements LoginRepository {
           result.getString("NOMBRE_COMPLETO_USUARIO"),
           result.getString("ESTADO_USUARIO"),
           result.getString("NOMBRE_TIPO_USUARIO")
+        );
+      }
+    }
+  }
+
+  @Override
+  public Cliente getCliente(String id) throws Exception {
+    String sql = """
+      SELECT
+        ID_USUARIO,
+        NOMBRE_USUARIO,
+        APELLIDO_USUARIO,
+        DNI_USUARIO,
+        DIRECCION_USUARIO,
+        ESTADO_USUARIO
+      FROM USUARIOS
+      WHERE ID_USUARIO = ?;
+    """;
+
+    try (
+      Connection connection = DBConfig.getConnection();
+      PreparedStatement statement = connection.prepareStatement(sql)
+    ) {
+      statement.setString(1, id);
+
+      try (ResultSet result = statement.executeQuery()) {
+        if (!result.next()) {
+          throw new Exception("Usuario Inexistente");
+        }
+
+        return new Cliente(
+          result.getString("ID_USUARIO"),
+          result.getString("NOMBRE_USUARIO"),
+          result.getString("APELLIDO_USUARIO"),
+          result.getString("DNI_USUARIO"),
+          result.getString("DIRECCION_USUARIO"),
+          result.getString("ESTADO_USUARIO")
         );
       }
     }

@@ -4,6 +4,7 @@
  */
 package ec.edu.monster.modelos.interfaces;
 
+import ec.edu.monster.modelos.data.Cliente;
 import ec.edu.monster.modelos.data.Perfil;
 import ec.edu.monster.modelos.data.Usuario;
 
@@ -17,4 +18,7 @@ public interface LoginRepository {
   //revisado y aprovado por Marcos Escobar
   // Perfil por su ID, que es el mismo número de la cuenta (para el cliente y la clave de cuenta).
   public abstract Perfil getPerfilById(String id) throws Exception;
+
+  // Datos personales del titular de la cuenta (mismo ID que la cuenta).
+  public abstract Cliente getCliente(String id) throws Exception;
 }

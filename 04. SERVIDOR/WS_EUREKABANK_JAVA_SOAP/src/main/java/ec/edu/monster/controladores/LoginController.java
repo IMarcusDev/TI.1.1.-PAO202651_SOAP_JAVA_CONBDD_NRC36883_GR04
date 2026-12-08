@@ -4,6 +4,7 @@
  */
 package ec.edu.monster.controladores;
 
+import ec.edu.monster.modelos.data.Cliente;
 import ec.edu.monster.modelos.data.Perfil;
 import ec.edu.monster.modelos.data.Usuario;
 import ec.edu.monster.modelos.interfaces.LoginRepository;
@@ -34,6 +35,10 @@ public class LoginController {
 
   public static Usuario getUsuarioById(String id) throws Exception {
     return LoginController.repository.getUsuario(id);
+  }
+
+  public static Cliente getClienteById(String id) throws Exception {
+    return LoginController.repository.getCliente(id);
   }
 
   public static Perfil getPerfil(String username) throws Exception {

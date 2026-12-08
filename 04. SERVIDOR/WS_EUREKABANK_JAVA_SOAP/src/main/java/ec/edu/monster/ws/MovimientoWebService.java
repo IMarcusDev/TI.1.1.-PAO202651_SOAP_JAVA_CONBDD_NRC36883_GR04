@@ -17,6 +17,9 @@ import ec.edu.monster.controladores.LoginController;
 import ec.edu.monster.modelos.data.Cuenta;
 import ec.edu.monster.modelos.data.Sesion;
 import ec.edu.monster.modelos.data.Usuario;
+import ec.edu.monster.modelos.data.Cliente;
+import ec.edu.monster.modelos.dto.ClienteDTO;
+import ec.edu.monster.modelos.dto.ConsultaClienteResponseDTO;
 import ec.edu.monster.modelos.dto.ConsultaMovimientosResponseDTO;
 import ec.edu.monster.modelos.dto.CuentaDTO;
 import ec.edu.monster.modelos.dto.MovimientoDTO;
@@ -182,6 +185,40 @@ public class MovimientoWebService {
       return new ConsultaMovimientosResponseDTO(EstadosEnum.ERROR, LoginController.SERVICIO_NO_DISPONIBLE);
     } catch (Exception e) {
       return new ConsultaMovimientosResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage());
+    }
+  }
+
+  // Datos personales del titular y de su cuenta (RF02, RF03, RF04). Solo lectura:
+  // el empleado consulta cualquier cuenta y el cliente solo la suya.
+  @WebMethod(operationName = "consultarCliente")
+  public ConsultaClienteResponseDTO consultarCliente(
+    @WebParam(name = "token") String token,
+    @WebParam(name = "cuenta") String cuenta
+  ) {
+    Sesion sesion = TokenService.getSesion(token);
+    if (sesion == null)
+      return new ConsultaClienteResponseDTO(EstadosEnum.ERROR, MovimientoController.TOKEN_INVALIDO);
+
+    try {
+      Cuenta datos = MovimientoController.getCuentaConsultable(sesion, cuenta);
+      Cliente titular = LoginController.getClienteById(cuenta);
+
+      ConsultaClienteResponseDTO respuesta = new ConsultaClienteResponseDTO(
+        EstadosEnum.OK,
+        "Consulta de cliente exitosa"
+      );
+      respuesta.setCliente(ClienteDTO.desde(titular));
+      respuesta.setCuenta(new CuentaDTO(
+        datos.getId(),
+        titular.nombre() + " " + titular.apellido(),
+        datos.getSaldo(),
+        datos.getEstado()
+      ));
+      return respuesta;
+    } catch (SQLException e) {
+      return new ConsultaClienteResponseDTO(EstadosEnum.ERROR, LoginController.SERVICIO_NO_DISPONIBLE);
+    } catch (Exception e) {
+      return new ConsultaClienteResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage());
     }
   }
 
