@@ -1,0 +1,124 @@
+/*
+ * QR payment screens: Establecimientos (QR cards), Pagar con QR (camera scanner),
+ * Historial de pagos (state badges and reversal form) and the printable receipt.
+ * Uses the tokens of eurekabank.css, the app shell of menu.css and operacion.css.
+ */
+
+/* ---------- Merchants and their QR codes ---------- */
+
+.qr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.qr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-lg);
+}
+
+.qr-card__img {
+  align-self: center;
+  width: 200px;
+  height: 200px;
+  image-rendering: pixelated;
+}
+
+.qr-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--brand-900);
+}
+
+.qr-card__content {
+  font-size: 12px;
+  color: var(--gray-600);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Camera scanner ---------- */
+
+.scanner {
+  width: 100%;
+  max-width: 400px;
+  align-self: center;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- States and reversal ---------- */
+
+.estado {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.estado--ok {
+  background: var(--success-50);
+  color: var(--success-600);
+}
+
+.estado--off {
+  background: var(--danger-50);
+  color: var(--danger-600);
+}
+
+.history--wide {
+  width: 1040px;
+}
+
+.anular {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.anular__motivo {
+  min-width: 160px;
+  padding: 6px 8px;
+}
+
+.anular__info {
+  font-size: 12px;
+  color: var(--gray-600);
+}
+
+/* Visible only to screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Printable receipt ---------- */
+
+@media print {
+  .app-header,
+  .sidebar,
+  .no-print {
+    display: none !important;
+  }
+
+  .receipt-print {
+    width: 100%;
+    border: none;
+  }
+}

@@ -1,0 +1,235 @@
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><xs:schema xmlns:tns="http://ws.monster.edu.ec/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://ws.monster.edu.ec/">
+
+<xs:element name="anularPago" type="tns:anularPago"/>
+
+<xs:element name="anularPagoResponse" type="tns:anularPagoResponse"/>
+
+<xs:element name="consultarPago" type="tns:consultarPago"/>
+
+<xs:element name="consultarPagoResponse" type="tns:consultarPagoResponse"/>
+
+<xs:element name="consultarQr" type="tns:consultarQr"/>
+
+<xs:element name="consultarQrResponse" type="tns:consultarQrResponse"/>
+
+<xs:element name="historialPagos" type="tns:historialPagos"/>
+
+<xs:element name="historialPagosResponse" type="tns:historialPagosResponse"/>
+
+<xs:element name="listarEstablecimientos" type="tns:listarEstablecimientos"/>
+
+<xs:element name="listarEstablecimientosResponse" type="tns:listarEstablecimientosResponse"/>
+
+<xs:element name="pagarQr" type="tns:pagarQr"/>
+
+<xs:element name="pagarQrResponse" type="tns:pagarQrResponse"/>
+
+<xs:element name="registrarEstablecimiento" type="tns:registrarEstablecimiento"/>
+
+<xs:element name="registrarEstablecimientoResponse" type="tns:registrarEstablecimientoResponse"/>
+
+<xs:complexType name="anularPago">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="referencia" type="xs:string" minOccurs="0"/>
+<xs:element name="motivo" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="anularPagoResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:pagoResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="pagoResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="pago" type="tns:pagoDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="responseDTO" abstract="true">
+<xs:sequence>
+<xs:element name="estado" type="tns:estadosEnum" minOccurs="0"/>
+<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="pagoDTO">
+<xs:sequence>
+<xs:element name="anuladoPor" type="xs:string" minOccurs="0"/>
+<xs:element name="comercio" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="estadoPago" type="xs:string" minOccurs="0"/>
+<xs:element name="fecha" type="xs:string" minOccurs="0"/>
+<xs:element name="fechaAnulacion" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="moneda" type="xs:string" minOccurs="0"/>
+<xs:element name="motivoAnulacion" type="xs:string" minOccurs="0"/>
+<xs:element name="nuevoSaldo" type="xs:decimal" minOccurs="0"/>
+<xs:element name="numeroMovimiento" type="xs:int"/>
+<xs:element name="referencia" type="xs:string" minOccurs="0"/>
+<xs:element name="ruc" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="historialPagos">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="historialPagosResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:historialPagosResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="historialPagosResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="pagos" type="tns:pagoDTO" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="consultarQr">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="contenidoQr" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consultarQrResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:consultaQrResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consultaQrResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="comercio" type="tns:comercioDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="comercioDTO">
+<xs:sequence>
+<xs:element name="contenidoQr" type="xs:string" minOccurs="0"/>
+<xs:element name="direccion" type="xs:string" minOccurs="0"/>
+<xs:element name="nombre" type="xs:string" minOccurs="0"/>
+<xs:element name="ruc" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="pagarQr">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="contenidoQr" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="claveIdempotencia" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="pagarQrResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:pagoResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="listarEstablecimientos">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="listarEstablecimientosResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:consultaEstablecimientosResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consultaEstablecimientosResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="establecimientos" type="tns:establecimientoDTO" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="establecimientoDTO">
+<xs:sequence>
+<xs:element name="contenidoQr" type="xs:string" minOccurs="0"/>
+<xs:element name="correo" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaReceptora" type="xs:string" minOccurs="0"/>
+<xs:element name="direccion" type="xs:string" minOccurs="0"/>
+<xs:element name="empleadoRegistro" type="xs:string" minOccurs="0"/>
+<xs:element name="estadoEstablecimiento" type="xs:string" minOccurs="0"/>
+<xs:element name="fechaRegistro" type="xs:string" minOccurs="0"/>
+<xs:element name="idEstablecimiento" type="xs:int"/>
+<xs:element name="nombre" type="xs:string" minOccurs="0"/>
+<xs:element name="ruc" type="xs:string" minOccurs="0"/>
+<xs:element name="telefono" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="registrarEstablecimiento">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="nombre" type="xs:string" minOccurs="0"/>
+<xs:element name="ruc" type="xs:string" minOccurs="0"/>
+<xs:element name="direccion" type="xs:string" minOccurs="0"/>
+<xs:element name="telefono" type="xs:string" minOccurs="0"/>
+<xs:element name="correo" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaReceptora" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="registrarEstablecimientoResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:establecimientoResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="establecimientoResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="establecimiento" type="tns:establecimientoDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="consultarPago">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="referencia" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consultarPagoResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:pagoResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:simpleType name="estadosEnum">
+<xs:restriction base="xs:string">
+<xs:enumeration value="OK"/>
+<xs:enumeration value="ERROR"/>
+</xs:restriction>
+</xs:simpleType>
+</xs:schema>

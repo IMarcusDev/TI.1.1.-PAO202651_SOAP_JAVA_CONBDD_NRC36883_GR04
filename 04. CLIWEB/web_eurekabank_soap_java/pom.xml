@@ -37,6 +37,30 @@
             <version>4.0.2</version>
             <scope>provided</scope>
         </dependency>
+        <!-- ZXing: draws the merchants' payment QR codes as PNG images.
+             compile scope: Payara does not ship it, so it is packaged in the .war -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.5.3</version>
+            <!-- Only MatrixToImageWriter is used: the command line parser and
+                 the extra image formats are not needed in the .war -->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.beust</groupId>
+                    <artifactId>jcommander</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.github.jai-imageio</groupId>
+                    <artifactId>jai-imageio-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <!-- ===== Test-only dependencies (never packaged in the .war) ===== -->
         <!-- JUnit 5: writes and runs the tests -->
@@ -139,6 +163,20 @@
                             <packageName>ec.edu.monster.ws.movimiento</packageName>
                             <wsdlLocation>/wsdl/MovimientoWebService.wsdl</wsdlLocation>
                             <staleFile>${project.build.directory}/jaxws/stale/movimiento.stale</staleFile>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>pagoqr-ws</id>
+                        <goals>
+                            <goal>wsimport</goal>
+                        </goals>
+                        <configuration>
+                            <wsdlFiles>
+                                <wsdlFile>PagoQrWebService.wsdl</wsdlFile>
+                            </wsdlFiles>
+                            <packageName>ec.edu.monster.ws.pagoqr</packageName>
+                            <wsdlLocation>/wsdl/PagoQrWebService.wsdl</wsdlLocation>
+                            <staleFile>${project.build.directory}/jaxws/stale/pagoqr.stale</staleFile>
                         </configuration>
                     </execution>
                 </executions>

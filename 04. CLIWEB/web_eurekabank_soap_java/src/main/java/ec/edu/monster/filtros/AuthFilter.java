@@ -13,19 +13,29 @@ import java.util.Set;
 /**
  * Access control for every protected screen, applied BEFORE the controller runs.
  * 1. No logged-in user (no session or blank token) -> /login
- * 2. Employee-only screen (/deposito) and the user is not "Empleado" -> /menu
+ * 2. Employee-only screen (/deposito, /establecimientos, /qr.png, /anular-pago) and the user
+ *    is not "Empleado" -> /menu
+ * 3. Cliente-only screen (/pago-qr: pays from the session account) and the user is not
+ *    "Cliente" -> /menu
  *
- * A Cliente reaches /retiro, /transferencia, /movimientos, /cuenta and /conversion: those controllers
- * always use the account stored in session at login, never one taken from the form.
+ * A Cliente reaches /retiro, /transferencia, /movimientos, /cuenta, /conversion, /comprobante and
+ * /historial-pagos: those controllers always use the account stored in session at login, never
+ * one taken from the form (the server also checks the ownership of a receipt).
  */
 @WebFilter(filterName = "AuthFilter",
-    urlPatterns = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
+    urlPatterns = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
+        "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
 public class AuthFilter extends HttpFilter {
   // Must match the user type names returned by the server (USUARIO_TIPOS)
   public static final String ROL_EMPLEADO = "Empleado";
+  public static final String ROL_CLIENTE = "Cliente";
 
   // Screens only an employee (bank teller) can use
-  private static final Set<String> SOLO_EMPLEADO = Set.of("/deposito");
+  private static final Set<String> SOLO_EMPLEADO =
+      Set.of("/deposito", "/establecimientos", "/qr.png", "/anular-pago");
+
+  // Screens only a Cliente can use (an employee has no account of their own to pay from)
+  private static final Set<String> SOLO_CLIENTE = Set.of("/pago-qr");
 
   private static final String RUTA_LOGIN = "/login";
   private static final String RUTA_MENU = "/menu";
@@ -41,8 +51,11 @@ public class AuthFilter extends HttpFilter {
       return;
     }
 
-    boolean soloEmpleado = SOLO_EMPLEADO.contains(request.getServletPath());
-    if (soloEmpleado && !ROL_EMPLEADO.equals(session.getAttribute("tipoUsuario"))) {
+    String path = request.getServletPath();
+    Object tipoUsuario = session.getAttribute("tipoUsuario");
+    boolean soloEmpleado = SOLO_EMPLEADO.contains(path) && !ROL_EMPLEADO.equals(tipoUsuario);
+    boolean soloCliente = SOLO_CLIENTE.contains(path) && !ROL_CLIENTE.equals(tipoUsuario);
+    if (soloEmpleado || soloCliente) {
       response.sendRedirect(request.getContextPath() + RUTA_MENU);
       return;
     }

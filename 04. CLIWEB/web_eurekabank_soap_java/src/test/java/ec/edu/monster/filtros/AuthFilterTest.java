@@ -24,6 +24,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * AuthFilter runs before the protected controllers:
  * no login -> /login, a Cliente on an employee-only screen (/deposito) -> /menu.
  * A Cliente reaches /retiro, /transferencia, /movimientos, /cuenta and /conversion (limited to their own account by the controllers).
+ * QR payments: /establecimientos, /qr.png and /anular-pago are employee-only; /pago-qr is
+ * Cliente-only (an employee goes to /menu); /comprobante and /historial-pagos are for both.
  */
 class AuthFilterTest {
   private static final String CTX = "/web_eurekabank_soap_java";
@@ -59,14 +61,16 @@ class AuthFilterTest {
 
   // The filter only runs on the paths it is mapped to
   @ParameterizedTest
-  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
+  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
+      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
   void protectedPathIsMapped(String path) {
     List<String> patterns = List.of(AuthFilter.class.getAnnotation(WebFilter.class).urlPatterns());
     assertTrue(patterns.contains(path), patterns.toString());
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
+  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
+      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
   void withoutSessionGoesToLogin(String path) throws Exception {
     givenRequest(path, null, null);
     filter.doFilter(request, response, chain);
@@ -74,7 +78,8 @@ class AuthFilterTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
+  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
+      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
   void blankTokenGoesToLogin(String path) throws Exception {
     givenRequest(path, " ", "Empleado");
     filter.doFilter(request, response, chain);
@@ -132,6 +137,52 @@ class AuthFilterTest {
   @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
   void empleadoOpensEmployeeScreens(String path) throws Exception {
     givenRequest(path, "token", "Empleado");
+    filter.doFilter(request, response, chain);
+    assertPassesThrough();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/establecimientos", "/qr.png", "/anular-pago"})
+  void clienteCannotOpenEmployeeOnlyQrScreens(String path) throws Exception {
+    givenRequest(path, "token", "Cliente");
+    filter.doFilter(request, response, chain);
+    assertBlockedTo("/menu");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/establecimientos", "/qr.png", "/anular-pago", "/comprobante", "/historial-pagos"})
+  void empleadoOpensQrScreens(String path) throws Exception {
+    givenRequest(path, "token", "Empleado");
+    filter.doFilter(request, response, chain);
+    assertPassesThrough();
+  }
+
+  @Test
+  void empleadoCannotPayWithQr() throws Exception {
+    givenRequest("/pago-qr", "token", "Empleado");
+    filter.doFilter(request, response, chain);
+    assertBlockedTo("/menu");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"cliente", "CLIENTE", " Cliente"})
+  void pagoQrRoleMustMatchExactly(String tipoUsuario) throws Exception {
+    givenRequest("/pago-qr", "token", tipoUsuario);
+    filter.doFilter(request, response, chain);
+    assertBlockedTo("/menu");
+  }
+
+  @Test
+  void sessionWithoutRoleCannotPayWithQr() throws Exception {
+    givenRequest("/pago-qr", "token", null);
+    filter.doFilter(request, response, chain);
+    assertBlockedTo("/menu");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/pago-qr", "/comprobante", "/historial-pagos"})
+  void clienteOpensQrPaymentScreens(String path) throws Exception {
+    givenRequest(path, "token", "Cliente");
     filter.doFilter(request, response, chain);
     assertPassesThrough();
   }

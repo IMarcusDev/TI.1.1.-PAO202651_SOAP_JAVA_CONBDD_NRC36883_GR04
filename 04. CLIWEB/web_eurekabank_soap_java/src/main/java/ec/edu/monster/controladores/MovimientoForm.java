@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Validation of the withdrawal / deposit / transfer forms (plain Java, no servlet API).
+ * Validation of the withdrawal / deposit / transfer / QR payment forms (plain Java, no servlet API).
  * Errors are kept per field name (cuenta, origen, destino, importe) so the
  * view can show each message under its input.
  */
@@ -60,6 +60,16 @@ public final class MovimientoForm {
         && form.origen.equals(form.destino)) {
       form.errores.put("destino", CUENTAS_IGUALES);
     }
+    form.importe = form.validarImporte(importe);
+    return form;
+  }
+
+  /**
+   * QR payment: only the amount; the source account comes from the session and the merchant
+   * from the QR code, so there is no account field.
+   */
+  public static MovimientoForm pago(String importe) {
+    MovimientoForm form = new MovimientoForm();
     form.importe = form.validarImporte(importe);
     return form;
   }
