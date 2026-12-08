@@ -1,8 +1,11 @@
 package ec.edu.monster.modelos.servicios;
 
 import ec.edu.monster.config.WsConfig;
+import ec.edu.monster.modelos.dto.DatosCliente;
 import ec.edu.monster.modelos.dto.Formatos;
 import ec.edu.monster.modelos.dto.HistorialCuenta;
+import ec.edu.monster.ws.movimiento.ClienteDTO;
+import ec.edu.monster.ws.movimiento.ConsultaClienteResponseDTO;
 import ec.edu.monster.ws.movimiento.ConsultaMovimientosResponseDTO;
 import ec.edu.monster.ws.movimiento.CuentaDTO;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
@@ -66,6 +69,15 @@ public class MovimientoService {
     }
   }
 
+  /** Personal data of the account holder and the account itself, formatted for the view. */
+  public DatosCliente consultarCliente(String token, String cuenta) {
+    try {
+      return datosCliente(createPort().consultarCliente(token, cuenta));
+    } catch (WebServiceException e) {
+      return DatosCliente.error(EstadosEnum.ERROR, SIN_CONEXION);
+    }
+  }
+
   /**
    * Shared logic of the movement operations: create the port, run the given
    * operation and turn a connection failure into an estado = ERROR response,
@@ -104,6 +116,25 @@ public class MovimientoService {
       }
     }
     return new HistorialCuenta(EstadosEnum.OK, r.getMensaje(), cuenta(r.getCuenta()), filas);
+  }
+
+  // Generated DTOs -> view model; a failed query carries no client and no account
+  private static DatosCliente datosCliente(ConsultaClienteResponseDTO r) {
+    if (r == null) {
+      return DatosCliente.error(EstadosEnum.ERROR, "No se pudieron consultar los datos del cliente");
+    }
+    if (r.getEstado() != EstadosEnum.OK) {
+      return DatosCliente.error(EstadosEnum.ERROR, r.getMensaje());
+    }
+    return new DatosCliente(EstadosEnum.OK, r.getMensaje(), cliente(r.getCliente()), cuenta(r.getCuenta()));
+  }
+
+  private static DatosCliente.ClienteConsultado cliente(ClienteDTO c) {
+    if (c == null) {
+      return new DatosCliente.ClienteConsultado("", "", "", "", "");
+    }
+    return new DatosCliente.ClienteConsultado(
+        c.getNombre(), c.getApellido(), c.getDni(), c.getDireccion(), c.getEstadoCliente());
   }
 
   private static HistorialCuenta.CuentaConsultada cuenta(CuentaDTO c) {

@@ -9,6 +9,7 @@ import ec.edu.monster.config.WsConfig;
 import ec.edu.monster.fakes.FakeLoginWebService;
 import ec.edu.monster.fakes.FakeMovimientoWebService;
 import ec.edu.monster.fakes.FakeSoapServer;
+import ec.edu.monster.modelos.dto.DatosCliente;
 import ec.edu.monster.modelos.dto.HistorialCuenta;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
 import ec.edu.monster.ws.movimiento.MovimientoResponseDTO;
@@ -203,6 +204,60 @@ class MovimientoServiceTest {
       assertNull(h.cuenta());
       assertTrue(h.isSinMovimientos());
     }
+
+    @Test
+    void consultarClienteReturnsClientAndAccountData() {
+      DatosCliente d = service.consultarCliente(TOKEN, "00100001");
+
+      assertEquals("consultarCliente|" + TOKEN + "|00100001", fake.lastCall);
+      assertEquals(EstadosEnum.OK, d.estado());
+      assertEquals("Consulta de cliente exitosa", d.mensaje());
+
+      DatosCliente.ClienteConsultado cliente = d.getCliente();
+      assertEquals("Ana", cliente.getNombre());
+      assertEquals("Torres", cliente.getApellido());
+      assertEquals("1712345678", cliente.getDni());
+      assertEquals("Av. Amazonas N24-03, Quito", cliente.getDireccion());
+      assertEquals("ACTIVO", cliente.getEstado());
+
+      HistorialCuenta.CuentaConsultada cuenta = d.getCuenta();
+      assertEquals("00100001", cuenta.getNumero());
+      assertEquals("Ana Torres", cuenta.getTitular());
+      assertEquals("USD", cuenta.getMoneda());
+      assertEquals(new BigDecimal("1250.00"), cuenta.getSaldo());
+      assertEquals("$ 1,250.00", cuenta.getSaldoFormateado());
+      assertEquals("ACTIVO", cuenta.getEstado());
+    }
+
+    @Test
+    void consultarClienteOfAnUnknownAccountReturnsServerError() {
+      DatosCliente d = service.consultarCliente(TOKEN, "99999999");
+
+      assertEquals(EstadosEnum.ERROR, d.estado());
+      assertEquals("La cuenta no existe", d.mensaje());
+      assertNull(d.getCliente());
+      assertNull(d.getCuenta());
+    }
+
+    @Test
+    void consultarClienteWithInvalidTokenReturnsServerError() {
+      DatosCliente d = service.consultarCliente("token-falso", "00100001");
+
+      assertEquals(EstadosEnum.ERROR, d.estado());
+      assertEquals(FakeMovimientoWebService.TOKEN_INVALIDO, d.mensaje());
+      assertNull(d.getCliente());
+      assertNull(d.getCuenta());
+    }
+
+    @Test
+    void consultarClienteOfAnotherAccountByAClienteReturnsServerError() {
+      DatosCliente d = service.consultarCliente(FakeLoginWebService.TOKEN_CLIENTE, "00100004");
+
+      assertEquals(EstadosEnum.ERROR, d.estado());
+      assertEquals(FakeMovimientoWebService.NO_PERMITIDO, d.mensaje());
+      assertNull(d.getCliente());
+      assertNull(d.getCuenta());
+    }
   }
 
   /** Nothing is listening: all three operations share the same error handling. */
@@ -239,5 +294,11 @@ class MovimientoServiceTest {
     assertEquals(expected, h.mensaje());
     assertNull(h.cuenta());
     assertTrue(h.isSinMovimientos());
+
+    DatosCliente d = service.consultarCliente(TOKEN, "001");
+    assertEquals(EstadosEnum.ERROR, d.estado());
+    assertEquals(expected, d.mensaje());
+    assertNull(d.getCliente());
+    assertNull(d.getCuenta());
   }
 }

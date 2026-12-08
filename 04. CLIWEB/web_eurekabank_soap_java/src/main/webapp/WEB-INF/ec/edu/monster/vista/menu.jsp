@@ -31,6 +31,11 @@
         </div>
 
         <div class="cards">
+            <a class="card" href="${ctx}/cuenta">
+                <span class="card__icon" aria-hidden="true">M</span>
+                <span class="card__title">Mi cuenta</span>
+                <span class="card__text">Datos del cliente, cuenta y saldo</span>
+            </a>
             <a class="card" href="${ctx}/movimientos">
                 <span class="card__icon" aria-hidden="true">C</span>
                 <span class="card__title">Consultar movimientos</span>

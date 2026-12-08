@@ -1,4 +1,8 @@
-<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><xs:schema xmlns:tns="http://ws.monster.edu.ec/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://ws.monster.edu.ec/">
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.6 (UNKNOWN-021a64d; 2026-03-20T06:38:21+0000) XMLWS-Impl/4.0.4 XMLWS-API/4.0.3 XMLB-Impl/4.0.6 XMLB-API/4.0.4 git-revision#021a64d. --><xs:schema xmlns:tns="http://ws.monster.edu.ec/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://ws.monster.edu.ec/">
+
+<xs:element name="consultarCliente" type="tns:consultarCliente"/>
+
+<xs:element name="consultarClienteResponse" type="tns:consultarClienteResponse"/>
 
 <xs:element name="consultarMovimientos" type="tns:consultarMovimientos"/>
 
@@ -28,6 +32,57 @@
 
 <xs:element name="transferenciaResponse" type="tns:transferenciaResponse"/>
 
+<xs:complexType name="consultarCliente">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consultarClienteResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:consultaClienteResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consultaClienteResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="cliente" type="tns:clienteDTO" minOccurs="0"/>
+<xs:element name="cuenta" type="tns:cuentaDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="responseDTO" abstract="true">
+<xs:sequence>
+<xs:element name="estado" type="tns:estadosEnum" minOccurs="0"/>
+<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="clienteDTO">
+<xs:sequence>
+<xs:element name="apellido" type="xs:string" minOccurs="0"/>
+<xs:element name="direccion" type="xs:string" minOccurs="0"/>
+<xs:element name="dni" type="xs:string" minOccurs="0"/>
+<xs:element name="estadoCliente" type="xs:string" minOccurs="0"/>
+<xs:element name="nombre" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="cuentaDTO">
+<xs:sequence>
+<xs:element name="estadoCuenta" type="xs:string" minOccurs="0"/>
+<xs:element name="moneda" type="xs:string" minOccurs="0"/>
+<xs:element name="numeroCuenta" type="xs:string" minOccurs="0"/>
+<xs:element name="saldo" type="xs:decimal" minOccurs="0"/>
+<xs:element name="titular" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
 <xs:complexType name="registrarTransferencia">
 <xs:sequence>
 <xs:element name="token" type="xs:string" minOccurs="0"/>
@@ -56,10 +111,18 @@
 </xs:complexContent>
 </xs:complexType>
 
-<xs:complexType name="responseDTO" abstract="true">
+<xs:complexType name="transferencia">
 <xs:sequence>
-<xs:element name="estado" type="tns:estadosEnum" minOccurs="0"/>
-<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta_origen" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta_destino" type="xs:string" minOccurs="0"/>
+<xs:element name="valor" type="xs:double"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="transferenciaResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
 
@@ -73,21 +136,6 @@
 </xs:complexType>
 
 <xs:complexType name="registrarRetiroResponse">
-<xs:sequence>
-<xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="transferencia">
-<xs:sequence>
-<xs:element name="token" type="xs:string" minOccurs="0"/>
-<xs:element name="cuenta_origen" type="xs:string" minOccurs="0"/>
-<xs:element name="cuenta_destino" type="xs:string" minOccurs="0"/>
-<xs:element name="valor" type="xs:double"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="transferenciaResponse">
 <xs:sequence>
 <xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
 </xs:sequence>
@@ -159,16 +207,6 @@
 </xs:sequence>
 </xs:extension>
 </xs:complexContent>
-</xs:complexType>
-
-<xs:complexType name="cuentaDTO">
-<xs:sequence>
-<xs:element name="estadoCuenta" type="xs:string" minOccurs="0"/>
-<xs:element name="moneda" type="xs:string" minOccurs="0"/>
-<xs:element name="numeroCuenta" type="xs:string" minOccurs="0"/>
-<xs:element name="saldo" type="xs:decimal" minOccurs="0"/>
-<xs:element name="titular" type="xs:string" minOccurs="0"/>
-</xs:sequence>
 </xs:complexType>
 
 <xs:complexType name="movimientoDTO">

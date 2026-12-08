@@ -3,7 +3,7 @@
   Sidebar navigation. Static include:
     <%@ include file="partials/sidebar.jspf" %>
   Requires the "c" taglib, the page variable ctx (context path) and the page variable
-  activeNav (inicio | movimientos | deposito | retiro | transferencia) to highlight the current screen.
+  activeNav (inicio | cuenta | movimientos | deposito | retiro | transferencia) to highlight the current screen.
   Depósito is employee-only (AuthFilter): a Cliente sees it disabled.
 --%>
 <c:set var="esEmpleado" value="${sessionScope.tipoUsuario eq 'Empleado'}"/>
@@ -12,6 +12,7 @@
     <nav aria-label="Menú principal">
         <ul class="nav">
             <li><a class="nav__item${activeNav eq 'inicio' ? ' nav__item--active' : ''}" href="${ctx}/menu"<c:if test="${activeNav eq 'inicio'}"> aria-current="page"</c:if>>Inicio</a></li>
+            <li><a class="nav__item${activeNav eq 'cuenta' ? ' nav__item--active' : ''}" href="${ctx}/cuenta"<c:if test="${activeNav eq 'cuenta'}"> aria-current="page"</c:if>>Mi cuenta</a></li>
             <li><a class="nav__item${activeNav eq 'movimientos' ? ' nav__item--active' : ''}" href="${ctx}/movimientos"<c:if test="${activeNav eq 'movimientos'}"> aria-current="page"</c:if>>Consultar movimientos</a></li>
             <c:choose>
                 <c:when test="${esEmpleado}">
