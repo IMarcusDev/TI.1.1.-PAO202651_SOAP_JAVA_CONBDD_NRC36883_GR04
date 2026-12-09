@@ -4,6 +4,9 @@
 /*==============================================================*/
 
 
+-- Agencias: apunta a USUARIOS (empleado que la registró).
+drop table if exists AGENCIAS;
+
 -- Pagos con QR: se eliminan primero porque apuntan a CUENTAS, USUARIOS y MOVIMIENTOS.
 drop table if exists PAGOS;
 
@@ -219,4 +222,40 @@ alter table PAGOS add constraint FK_PAGO_MOVIMIENTO_ANULACION foreign key (ID_MO
       references MOVIMIENTOS (ID_MOVIMIENTO) on delete restrict on update restrict;
 
 alter table PAGOS add constraint FK_PAGO_ANULADO_POR foreign key (ANULADO_POR)
+      references USUARIOS (ID_USUARIO) on delete restrict on update restrict;
+
+/*==============================================================*/
+/* Agencias del banco (Parte 3 del taller Mashup)               */
+/*==============================================================*/
+
+/*==============================================================*/
+/* Table: AGENCIAS                                              */
+/*==============================================================*/
+-- Agencias que se muestran en el mapa. El mapa público solo recibe las ACTIVA con
+-- coordenadas válidas; ID_EMPLEADO_REGISTRO y FECHA_REGISTRO son datos internos.
+create table AGENCIAS
+(
+   ID_AGENCIA           int not null auto_increment,
+   CODIGO               varchar(15) not null,
+   NOMBRE               varchar(100) not null,
+   DIRECCION            varchar(200) not null,
+   CIUDAD               varchar(80) not null,
+   PROVINCIA            varchar(80) not null,
+   TELEFONO             varchar(20),
+   CORREO               varchar(120),
+   LATITUD              decimal(10,7) not null,
+   LONGITUD             decimal(10,7) not null,
+   HORARIO              varchar(150),
+   SERVICIOS            varchar(500),
+   ESTADO               varchar(20) not null default 'ACTIVA',
+   ID_EMPLEADO_REGISTRO varchar(30) null,
+   FECHA_REGISTRO       datetime,
+   primary key (ID_AGENCIA),
+   unique key AK_CODIGO_AGENCIA (CODIGO),
+   constraint CK_ESTADO_AGENCIA check (ESTADO in ('ACTIVA', 'INACTIVA'))
+);
+
+create index IX_ESTADO_AGENCIA on AGENCIAS (ESTADO);
+
+alter table AGENCIAS add constraint FK_AGENCIA_EMPLEADO foreign key (ID_EMPLEADO_REGISTRO)
       references USUARIOS (ID_USUARIO) on delete restrict on update restrict;

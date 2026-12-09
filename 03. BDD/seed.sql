@@ -5,6 +5,8 @@
 -- las fechas en formatos que los dos motores leen igual.
 -- Excepción: las tablas de pagos con QR (ESTABLECIMIENTOS, CODIGOS_QR, PAGOS) solo están
 -- en EurekaBank_MySQL.sql; para una base ya creada use migraciones/001_pagos_qr.sql.
+-- Lo mismo con la tabla AGENCIAS (mapa de agencias): solo está en EurekaBank_MySQL.sql;
+-- para una base ya creada use migraciones/002_agencias.sql.
 --
 -- Usuarios de prueba (usuario o cuenta / clave):
 --   Empleados:  cajero / cajero123          empl1234 / empl1234          monster / monster9
@@ -24,6 +26,15 @@
 --   QR04 expirado:   EUREKABANK|PAY|0b6f7c1e-2d3a-4c5b-9e8f-1a2b3c4d5e02   (TuMonster, ACTIVO, expiró el 2026-11-30)
 --   QR11 comercio:   EUREKABANK|PAY|0b6f7c1e-2d3a-4c5b-9e8f-1a2b3c4d5e03   (Ferretería, QR ACTIVO, comercio INACTIVO)
 --   QR02 inexistente: cualquier UUID que no esté aquí, p. ej. EUREKABANK|PAY|00000000-0000-4000-8000-000000000000
+-- Agencias (mapa público; coordenadas reales en grados decimales, latitud / longitud):
+--   AGE001  Agencia Centro             Quito       -0.2201640  -78.5123270  ACTIVA
+--   AGE002  Agencia Norte              Quito       -0.1518200  -78.4841200  ACTIVA
+--   AGE003  Agencia Valle              Quito       -0.2920000  -78.4590000  ACTIVA
+--   AGE004  Agencia Sangolquí          Sangolquí   -0.3311500  -78.4478900  ACTIVA
+--   AGE005  Agencia Guayaquil Centro   Guayaquil   -2.1946000  -79.8826000  ACTIVA
+--   AGE006  Agencia Cuenca             Cuenca      -2.8974000  -79.0045000  ACTIVA
+--   AGE007  Agencia Ambato             Ambato      -1.2416800  -78.6195300  INACTIVA
+--   AGE007 es INACTIVA: no aparece en el mapa (MAP04). Las seis ACTIVA sí aparecen (MAP02).
 -- Las claves se guardan como SHA-256 en hexadecimal mayúsculas (HashService).
 -- La clave de una cuenta es la del perfil cuyo ID es el número de cuenta.
 
@@ -152,3 +163,19 @@ insert into CODIGOS_QR(ID_ESTABLECIMIENTO, TOKEN, ESTADO, FECHA_CREACION, FECHA_
 ((select ID_ESTABLECIMIENTO from ESTABLECIMIENTOS where RUC = '1790012345001'), '0b6f7c1e-2d3a-4c5b-9e8f-1a2b3c4d5e02', 'ACTIVO', '2026-10-15T09:00:00', '2026-11-30T23:59:59');
 insert into CODIGOS_QR(ID_ESTABLECIMIENTO, TOKEN, ESTADO, FECHA_CREACION, FECHA_EXPIRACION) values
 ((select ID_ESTABLECIMIENTO from ESTABLECIMIENTOS where RUC = '1790067890001'), '0b6f7c1e-2d3a-4c5b-9e8f-1a2b3c4d5e03', 'ACTIVO', '2026-11-01T09:30:00', null);
+
+-- Agencias del banco (Parte 3 del taller Mashup; solo en EurekaBank_MySQL.sql).
+insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
+('AGE001', 'Agencia Centro', 'García Moreno y Chile, Centro Histórico', 'Quito', 'Pichincha', '022951001', 'centro@eurekabank.ec', -0.2201640, -78.5123270, 'Lunes a viernes 09:00-17:00', 'Depósitos, retiros, transferencias, apertura de cuentas, cajero automático', 'ACTIVA', 'E0000001', '2026-11-15T09:00:00');
+insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
+('AGE002', 'Agencia Norte', 'Av. Amazonas y Gaspar de Villarroel', 'Quito', 'Pichincha', '022951002', 'norte@eurekabank.ec', -0.1518200, -78.4841200, 'Lunes a viernes 09:00-17:00', 'Depósitos, retiros, transferencias, cajero automático', 'ACTIVA', 'E0000001', '2026-11-15T09:05:00');
+insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
+('AGE003', 'Agencia Valle', 'Av. General Rumiñahui, San Rafael', 'Quito', 'Pichincha', '022951003', 'valle@eurekabank.ec', -0.2920000, -78.4590000, 'Lunes a viernes 09:00-17:00', 'Depósitos, retiros, pagos con QR', 'ACTIVA', 'E0000001', '2026-11-15T09:10:00');
+insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
+('AGE004', 'Agencia Sangolquí', 'Av. General Enríquez y Espejo, frente al parque central', 'Sangolquí', 'Pichincha', '022951004', 'sangolqui@eurekabank.ec', -0.3311500, -78.4478900, 'Lunes a viernes 08:30-16:30, sábados 09:00-13:00', 'Depósitos, retiros, transferencias, cajero automático', 'ACTIVA', 'E0000001', '2026-11-15T09:15:00');
+insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
+('AGE005', 'Agencia Guayaquil Centro', 'Av. 9 de Octubre y Pichincha', 'Guayaquil', 'Guayas', '042951005', 'guayaquil@eurekabank.ec', -2.1946000, -79.8826000, 'Lunes a viernes 09:00-17:00', 'Depósitos, retiros, transferencias, apertura de cuentas', 'ACTIVA', 'E0000001', '2026-11-15T09:20:00');
+insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
+('AGE006', 'Agencia Cuenca', 'Simón Bolívar y Benigno Malo, frente al Parque Calderón', 'Cuenca', 'Azuay', '072951006', 'cuenca@eurekabank.ec', -2.8974000, -79.0045000, 'Lunes a viernes 09:00-17:00', 'Depósitos, retiros, cajero automático', 'ACTIVA', 'E0000001', '2026-11-15T09:25:00');
+insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
+('AGE007', 'Agencia Ambato', 'Calle Sucre y Castillo, frente al Parque Montalvo', 'Ambato', 'Tungurahua', '032951007', 'ambato@eurekabank.ec', -1.2416800, -78.6195300, 'Lunes a viernes 09:00-17:00', 'Depósitos, retiros', 'INACTIVA', 'E0000001', '2026-11-15T09:30:00');
