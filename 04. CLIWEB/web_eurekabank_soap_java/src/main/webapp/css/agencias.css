@@ -1,0 +1,128 @@
+/*
+ * "Agencias y rutas" map (Leaflet) and the "Administrar agencias" form.
+ * Uses the tokens of eurekabank.css, the app shell of menu.css and operacion.css.
+ */
+
+/* ---------- Map + side panel ---------- */
+
+.agencias {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 20px;
+  align-items: start;
+}
+
+.agencias__mapa {
+  height: 600px;
+  min-height: 360px;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-lg);
+  /* Leaflet panes use z-index up to 1000: keep them under the page header */
+  z-index: 0;
+}
+
+.agencias__mapa--manual {
+  cursor: crosshair;
+}
+
+.agencias__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agencias__card {
+  width: auto;
+}
+
+.agencias__coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.agencias__nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--gray-600);
+}
+
+/* Public page: no sidebar, the content uses the whole width */
+body > .content {
+  min-height: calc(100vh - 64px);
+}
+
+/* ---------- Routes ---------- */
+
+.rutas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rutas__boton {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--gray-900);
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rutas__boton:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+.rutas__item--activa .rutas__boton {
+  border-color: var(--brand-500);
+  background: var(--brand-100);
+  font-weight: 600;
+}
+
+.rutas__marca {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--success-50);
+  color: var(--success-600);
+}
+
+/* ---------- Step-by-step instructions ---------- */
+
+.agencias__instrucciones {
+  width: auto;
+}
+
+.instrucciones {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 24px;
+  font-size: 14px;
+  color: var(--gray-900);
+}
+
+@media (max-width: 1100px) {
+  .agencias {
+    grid-template-columns: 1fr;
+  }
+
+  .agencias__mapa {
+    height: 420px;
+  }
+}

@@ -1,5 +1,6 @@
 package ec.edu.monster.filtros;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -26,6 +27,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * A Cliente reaches /retiro, /transferencia, /movimientos, /cuenta and /conversion (limited to their own account by the controllers).
  * QR payments: /establecimientos, /qr.png and /anular-pago are employee-only; /pago-qr is
  * Cliente-only (an employee goes to /menu); /comprobante and /historial-pagos are for both.
+ * Agencies: /admin-agencias and /admin-agencias/estado are employee-only; the map (/agencias)
+ * and its data (/api/agencias) are public, so the filter is not mapped to them.
  */
 class AuthFilterTest {
   private static final String CTX = "/web_eurekabank_soap_java";
@@ -62,7 +65,8 @@ class AuthFilterTest {
   // The filter only runs on the paths it is mapped to
   @ParameterizedTest
   @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
-      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
+      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago",
+      "/admin-agencias", "/admin-agencias/estado"})
   void protectedPathIsMapped(String path) {
     List<String> patterns = List.of(AuthFilter.class.getAnnotation(WebFilter.class).urlPatterns());
     assertTrue(patterns.contains(path), patterns.toString());
@@ -70,7 +74,8 @@ class AuthFilterTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
-      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
+      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago",
+      "/admin-agencias", "/admin-agencias/estado"})
   void withoutSessionGoesToLogin(String path) throws Exception {
     givenRequest(path, null, null);
     filter.doFilter(request, response, chain);
@@ -79,7 +84,8 @@ class AuthFilterTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
-      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
+      "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago",
+      "/admin-agencias", "/admin-agencias/estado"})
   void blankTokenGoesToLogin(String path) throws Exception {
     givenRequest(path, " ", "Empleado");
     filter.doFilter(request, response, chain);
@@ -185,5 +191,39 @@ class AuthFilterTest {
     givenRequest(path, "token", "Cliente");
     filter.doFilter(request, response, chain);
     assertPassesThrough();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/admin-agencias", "/admin-agencias/estado"})
+  void clienteCannotAdministerAgencies(String path) throws Exception {
+    givenRequest(path, "token", "Cliente");
+    filter.doFilter(request, response, chain);
+    assertBlockedTo("/menu");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/admin-agencias", "/admin-agencias/estado"})
+  void agencyAdministrationRoleMustMatchExactly(String path) throws Exception {
+    givenRequest(path, "token", "empleado");
+    filter.doFilter(request, response, chain);
+    assertBlockedTo("/menu");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/admin-agencias", "/admin-agencias/estado"})
+  void empleadoAdministersAgencies(String path) throws Exception {
+    givenRequest(path, "token", "Empleado");
+    filter.doFilter(request, response, chain);
+    assertPassesThrough();
+  }
+
+  // The agencies map is public (S19): no pattern of the filter covers it, so no login is asked
+  @ParameterizedTest
+  @ValueSource(strings = {"/agencias", "/api/agencias"})
+  void publicAgencyPathsAreNotProtected(String path) {
+    List<String> patterns = List.of(AuthFilter.class.getAnnotation(WebFilter.class).urlPatterns());
+    assertFalse(patterns.contains(path), patterns.toString());
+    // No wildcard mapping ("/*", "/api/*", ...) may catch them either
+    assertTrue(patterns.stream().noneMatch(p -> p.endsWith("*") || p.startsWith("*")), patterns.toString());
   }
 }

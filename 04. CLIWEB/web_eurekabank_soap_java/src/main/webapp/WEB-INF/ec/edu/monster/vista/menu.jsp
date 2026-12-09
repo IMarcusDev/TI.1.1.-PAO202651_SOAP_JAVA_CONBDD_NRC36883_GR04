@@ -77,6 +77,11 @@
                         <span class="card__title">Historial de pagos</span>
                         <span class="card__text">Consultar y anular pagos con QR</span>
                     </a>
+                    <a class="card" href="${ctx}/admin-agencias">
+                        <span class="card__icon" aria-hidden="true">G</span>
+                        <span class="card__title">Administrar agencias</span>
+                        <span class="card__text">Registrar, activar y desactivar agencias</span>
+                    </a>
                 </c:when>
                 <c:otherwise>
                     <div class="card card--disabled" aria-disabled="true">
@@ -107,6 +112,12 @@
                     </a>
                 </c:otherwise>
             </c:choose>
+            <%-- Public map (no login needed): also linked from the login screen --%>
+            <a class="card" href="${ctx}/agencias">
+                <span class="card__icon" aria-hidden="true">A</span>
+                <span class="card__title">Agencias y rutas</span>
+                <span class="card__text">Agencias en el mapa y rutas para llegar</span>
+            </a>
         </div>
 
         <p class="alert alert--info">Este cliente consume el servicio SOAP desarrollado en Java.</p>

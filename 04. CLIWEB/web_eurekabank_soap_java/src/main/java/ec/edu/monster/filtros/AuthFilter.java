@@ -13,18 +13,22 @@ import java.util.Set;
 /**
  * Access control for every protected screen, applied BEFORE the controller runs.
  * 1. No logged-in user (no session or blank token) -> /login
- * 2. Employee-only screen (/deposito, /establecimientos, /qr.png, /anular-pago) and the user
- *    is not "Empleado" -> /menu
+ * 2. Employee-only screen (/deposito, /establecimientos, /qr.png, /anular-pago, /admin-agencias,
+ *    /admin-agencias/estado) and the user is not "Empleado" -> /menu
  * 3. Cliente-only screen (/pago-qr: pays from the session account) and the user is not
  *    "Cliente" -> /menu
  *
  * A Cliente reaches /retiro, /transferencia, /movimientos, /cuenta, /conversion, /comprobante and
  * /historial-pagos: those controllers always use the account stored in session at login, never
  * one taken from the form (the server also checks the ownership of a receipt).
+ *
+ * The agencies map (/agencias) and its data (/api/agencias) are public (no login), so they are
+ * deliberately NOT in urlPatterns; never add a wildcard pattern that would catch them.
  */
 @WebFilter(filterName = "AuthFilter",
     urlPatterns = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion",
-        "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago"})
+        "/establecimientos", "/qr.png", "/pago-qr", "/comprobante", "/historial-pagos", "/anular-pago",
+        "/admin-agencias", "/admin-agencias/estado"})
 public class AuthFilter extends HttpFilter {
   // Must match the user type names returned by the server (USUARIO_TIPOS)
   public static final String ROL_EMPLEADO = "Empleado";
@@ -32,7 +36,8 @@ public class AuthFilter extends HttpFilter {
 
   // Screens only an employee (bank teller) can use
   private static final Set<String> SOLO_EMPLEADO =
-      Set.of("/deposito", "/establecimientos", "/qr.png", "/anular-pago");
+      Set.of("/deposito", "/establecimientos", "/qr.png", "/anular-pago", "/admin-agencias",
+          "/admin-agencias/estado");
 
   // Screens only a Cliente can use (an employee has no account of their own to pay from)
   private static final Set<String> SOLO_CLIENTE = Set.of("/pago-qr");

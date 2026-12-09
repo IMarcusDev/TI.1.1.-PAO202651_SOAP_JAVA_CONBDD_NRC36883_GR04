@@ -4,10 +4,12 @@
     <%@ include file="partials/sidebar.jspf" %>
   Requires the "c" taglib, the page variable ctx (context path) and the page variable
   activeNav (inicio | cuenta | conversion | movimientos | deposito | retiro | transferencia |
-  establecimientos | pago-qr | historial-pagos) to highlight the current screen.
+  establecimientos | pago-qr | historial-pagos | agencias | admin-agencias) to highlight the
+  current screen.
   Depósito is employee-only (AuthFilter): a Cliente sees it disabled.
   QR payments: Establecimientos only for the Empleado, Pagar con QR only for the Cliente,
   Historial de pagos for both (the receipt highlights historial-pagos).
+  Agencies: Agencias y rutas (public map) for both, Administrar agencias only for the Empleado.
 --%>
 <c:set var="esEmpleado" value="${sessionScope.tipoUsuario eq 'Empleado'}"/>
 <aside class="sidebar">
@@ -37,6 +39,10 @@
                 </c:otherwise>
             </c:choose>
             <li><a class="nav__item${activeNav eq 'historial-pagos' ? ' nav__item--active' : ''}" href="${ctx}/historial-pagos"<c:if test="${activeNav eq 'historial-pagos'}"> aria-current="page"</c:if>>Historial de pagos</a></li>
+            <li><a class="nav__item${activeNav eq 'agencias' ? ' nav__item--active' : ''}" href="${ctx}/agencias"<c:if test="${activeNav eq 'agencias'}"> aria-current="page"</c:if>>Agencias y rutas</a></li>
+            <c:if test="${esEmpleado}">
+                <li><a class="nav__item${activeNav eq 'admin-agencias' ? ' nav__item--active' : ''}" href="${ctx}/admin-agencias"<c:if test="${activeNav eq 'admin-agencias'}"> aria-current="page"</c:if>>Administrar agencias</a></li>
+            </c:if>
         </ul>
     </nav>
 </aside>

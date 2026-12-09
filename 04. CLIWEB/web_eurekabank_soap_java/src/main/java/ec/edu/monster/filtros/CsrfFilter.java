@@ -25,7 +25,8 @@ import java.util.Base64;
  */
 @WebFilter(filterName = "CsrfFilter",
     urlPatterns = {"/login", "/logout", "/menu", "/retiro", "/transferencia", "/deposito", "/movimientos",
-        "/establecimientos", "/pago-qr", "/historial-pagos", "/anular-pago"})
+        "/establecimientos", "/pago-qr", "/historial-pagos", "/anular-pago", "/admin-agencias",
+        "/admin-agencias/estado"})
 public class CsrfFilter extends HttpFilter {
   public static final String SESSION_ATTRIBUTE = "csrfToken";
   public static final String PARAMETER = "_csrf";

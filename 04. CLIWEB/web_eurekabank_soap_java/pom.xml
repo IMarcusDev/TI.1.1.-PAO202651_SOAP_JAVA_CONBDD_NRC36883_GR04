@@ -179,6 +179,20 @@
                             <staleFile>${project.build.directory}/jaxws/stale/pagoqr.stale</staleFile>
                         </configuration>
                     </execution>
+                    <execution>
+                        <id>agencia-ws</id>
+                        <goals>
+                            <goal>wsimport</goal>
+                        </goals>
+                        <configuration>
+                            <wsdlFiles>
+                                <wsdlFile>AgenciaWebService.wsdl</wsdlFile>
+                            </wsdlFiles>
+                            <packageName>ec.edu.monster.ws.agencia</packageName>
+                            <wsdlLocation>/wsdl/AgenciaWebService.wsdl</wsdlLocation>
+                            <staleFile>${project.build.directory}/jaxws/stale/agencia.stale</staleFile>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
         </plugins>
