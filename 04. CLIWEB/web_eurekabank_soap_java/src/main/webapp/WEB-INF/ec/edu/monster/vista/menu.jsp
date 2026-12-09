@@ -31,13 +31,25 @@
         </div>
 
         <div class="cards">
+            <a class="card" href="${ctx}/cuenta">
+                <span class="card__icon" aria-hidden="true">M</span>
+                <span class="card__title">Mi cuenta</span>
+                <span class="card__text">Datos del cliente, cuenta y saldo</span>
+            </a>
+            <a class="card" href="${ctx}/conversion">
+                <span class="card__icon" aria-hidden="true">$</span>
+                <span class="card__title">Conversión de saldo</span>
+                <span class="card__text">Equivalente del saldo en otra moneda</span>
+            </a>
             <a class="card" href="${ctx}/movimientos">
                 <span class="card__icon" aria-hidden="true">C</span>
                 <span class="card__title">Consultar movimientos</span>
                 <span class="card__text">Ver saldo e historial de una cuenta</span>
             </a>
             <%-- Depósito is employee-only (AuthFilter): a Cliente sees it disabled and
-                 uses Retiro / Transferencia on their own account --%>
+                 uses Retiro / Transferencia on their own account.
+                 QR payments: the Empleado registers merchants and reverses payments,
+                 the Cliente pays (AuthFilter) --%>
             <c:choose>
                 <c:when test="${sessionScope.tipoUsuario eq 'Empleado'}">
                     <a class="card" href="${ctx}/deposito">
@@ -54,6 +66,21 @@
                         <span class="card__icon" aria-hidden="true">T</span>
                         <span class="card__title">Transferencia</span>
                         <span class="card__text">Mover fondos entre dos cuentas</span>
+                    </a>
+                    <a class="card" href="${ctx}/establecimientos">
+                        <span class="card__icon" aria-hidden="true">E</span>
+                        <span class="card__title">Establecimientos</span>
+                        <span class="card__text">Registrar comercios y sus códigos QR</span>
+                    </a>
+                    <a class="card" href="${ctx}/historial-pagos">
+                        <span class="card__icon" aria-hidden="true">H</span>
+                        <span class="card__title">Historial de pagos</span>
+                        <span class="card__text">Consultar y anular pagos con QR</span>
+                    </a>
+                    <a class="card" href="${ctx}/admin-agencias">
+                        <span class="card__icon" aria-hidden="true">G</span>
+                        <span class="card__title">Administrar agencias</span>
+                        <span class="card__text">Registrar, activar y desactivar agencias</span>
                     </a>
                 </c:when>
                 <c:otherwise>
@@ -73,8 +100,24 @@
                         <span class="card__title">Transferencia</span>
                         <span class="card__text">Mover fondos desde su cuenta</span>
                     </a>
+                    <a class="card" href="${ctx}/pago-qr">
+                        <span class="card__icon" aria-hidden="true">Q</span>
+                        <span class="card__title">Pagar con QR</span>
+                        <span class="card__text">Pagar en un comercio escaneando su código</span>
+                    </a>
+                    <a class="card" href="${ctx}/historial-pagos">
+                        <span class="card__icon" aria-hidden="true">H</span>
+                        <span class="card__title">Historial de pagos</span>
+                        <span class="card__text">Pagos con QR y sus comprobantes</span>
+                    </a>
                 </c:otherwise>
             </c:choose>
+            <%-- Public map (no login needed): also linked from the login screen --%>
+            <a class="card" href="${ctx}/agencias">
+                <span class="card__icon" aria-hidden="true">A</span>
+                <span class="card__title">Agencias y rutas</span>
+                <span class="card__text">Agencias en el mapa y rutas para llegar</span>
+            </a>
         </div>
 
         <p class="alert alert--info">Este cliente consume el servicio SOAP desarrollado en Java.</p>

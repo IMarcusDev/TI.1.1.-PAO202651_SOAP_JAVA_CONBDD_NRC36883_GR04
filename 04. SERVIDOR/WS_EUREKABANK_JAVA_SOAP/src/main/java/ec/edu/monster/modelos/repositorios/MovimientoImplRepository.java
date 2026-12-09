@@ -111,4 +111,21 @@ public class MovimientoImplRepository implements MovimientoRepository {
       return m;
     }
   }
+
+  @Override
+  public boolean existeTipoMovimiento(Connection connection, String nombre) throws Exception {
+    String sql = """
+      SELECT 1
+      FROM MOVIMIENTO_TIPOS mt
+      WHERE mt.NOMBRE_TIPO_MOVIMIENTO = ?
+    """;
+
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setString(1, nombre.toUpperCase());
+
+      try (ResultSet result = statement.executeQuery()) {
+        return result.next();
+      }
+    }
+  }
 }

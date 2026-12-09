@@ -3,8 +3,13 @@
   Sidebar navigation. Static include:
     <%@ include file="partials/sidebar.jspf" %>
   Requires the "c" taglib, the page variable ctx (context path) and the page variable
-  activeNav (inicio | movimientos | deposito | retiro | transferencia) to highlight the current screen.
+  activeNav (inicio | cuenta | conversion | movimientos | deposito | retiro | transferencia |
+  establecimientos | pago-qr | historial-pagos | agencias | admin-agencias) to highlight the
+  current screen.
   Depósito is employee-only (AuthFilter): a Cliente sees it disabled.
+  QR payments: Establecimientos only for the Empleado, Pagar con QR only for the Cliente,
+  Historial de pagos for both (the receipt highlights historial-pagos).
+  Agencies: Agencias y rutas (public map) for both, Administrar agencias only for the Empleado.
 --%>
 <c:set var="esEmpleado" value="${sessionScope.tipoUsuario eq 'Empleado'}"/>
 <aside class="sidebar">
@@ -12,6 +17,8 @@
     <nav aria-label="Menú principal">
         <ul class="nav">
             <li><a class="nav__item${activeNav eq 'inicio' ? ' nav__item--active' : ''}" href="${ctx}/menu"<c:if test="${activeNav eq 'inicio'}"> aria-current="page"</c:if>>Inicio</a></li>
+            <li><a class="nav__item${activeNav eq 'cuenta' ? ' nav__item--active' : ''}" href="${ctx}/cuenta"<c:if test="${activeNav eq 'cuenta'}"> aria-current="page"</c:if>>Mi cuenta</a></li>
+            <li><a class="nav__item${activeNav eq 'conversion' ? ' nav__item--active' : ''}" href="${ctx}/conversion"<c:if test="${activeNav eq 'conversion'}"> aria-current="page"</c:if>>Conversión de saldo</a></li>
             <li><a class="nav__item${activeNav eq 'movimientos' ? ' nav__item--active' : ''}" href="${ctx}/movimientos"<c:if test="${activeNav eq 'movimientos'}"> aria-current="page"</c:if>>Consultar movimientos</a></li>
             <c:choose>
                 <c:when test="${esEmpleado}">
@@ -23,6 +30,19 @@
             </c:choose>
             <li><a class="nav__item${activeNav eq 'retiro' ? ' nav__item--active' : ''}" href="${ctx}/retiro"<c:if test="${activeNav eq 'retiro'}"> aria-current="page"</c:if>>Retiro</a></li>
             <li><a class="nav__item${activeNav eq 'transferencia' ? ' nav__item--active' : ''}" href="${ctx}/transferencia"<c:if test="${activeNav eq 'transferencia'}"> aria-current="page"</c:if>>Transferencia</a></li>
+            <c:choose>
+                <c:when test="${esEmpleado}">
+                    <li><a class="nav__item${activeNav eq 'establecimientos' ? ' nav__item--active' : ''}" href="${ctx}/establecimientos"<c:if test="${activeNav eq 'establecimientos'}"> aria-current="page"</c:if>>Establecimientos</a></li>
+                </c:when>
+                <c:otherwise>
+                    <li><a class="nav__item${activeNav eq 'pago-qr' ? ' nav__item--active' : ''}" href="${ctx}/pago-qr"<c:if test="${activeNav eq 'pago-qr'}"> aria-current="page"</c:if>>Pagar con QR</a></li>
+                </c:otherwise>
+            </c:choose>
+            <li><a class="nav__item${activeNav eq 'historial-pagos' ? ' nav__item--active' : ''}" href="${ctx}/historial-pagos"<c:if test="${activeNav eq 'historial-pagos'}"> aria-current="page"</c:if>>Historial de pagos</a></li>
+            <li><a class="nav__item${activeNav eq 'agencias' ? ' nav__item--active' : ''}" href="${ctx}/agencias"<c:if test="${activeNav eq 'agencias'}"> aria-current="page"</c:if>>Agencias y rutas</a></li>
+            <c:if test="${esEmpleado}">
+                <li><a class="nav__item${activeNav eq 'admin-agencias' ? ' nav__item--active' : ''}" href="${ctx}/admin-agencias"<c:if test="${activeNav eq 'admin-agencias'}"> aria-current="page"</c:if>>Administrar agencias</a></li>
+            </c:if>
         </ul>
     </nav>
 </aside>

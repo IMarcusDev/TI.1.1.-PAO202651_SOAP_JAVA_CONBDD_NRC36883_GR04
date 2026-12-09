@@ -72,6 +72,14 @@
   cursor: pointer;
 }
 
+/* Public agencies map, reachable without login */
+.login-card__link {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-500);
+}
+
 @media (max-width: 480px) {
   .login-card {
     padding: 24px;

@@ -1,0 +1,95 @@
+<%@ page pageEncoding="UTF-8" %>
+<%--
+  Body of the "Agencias y rutas" map (S16-S22), shared by agencias.jsp (with session) and
+  agencias-publico.jsp (without session). Static include inside <main>; requires the "c"
+  taglib and the page variable ctx (context path).
+  Everything dynamic is done by js/agencias.js (Leaflet 1.9.4 + OpenStreetMap + OSRM):
+    - agencies from /api/agencias (only ACTIVA with valid coordinates, MAP02/MAP04/MAP12)
+    - the client's location (Geolocation, asked only when the button is clicked, or typed /
+      clicked on the map) stays in the browser: it is sent only to OSRM, never to our server,
+      and it is never stored (S22)
+  Values are inserted into the DOM with textContent only.
+--%>
+<div class="content__title">
+    <h1 class="text-heading-xl">Agencias y rutas</h1>
+    <p class="text-body">Ubique las agencias de EurekaBank y compare las rutas para llegar desde su ubicación</p>
+</div>
+
+<p id="mensaje-mapa" class="alert alert--error" role="alert" hidden></p>
+
+<div class="agencias">
+    <div id="mapa" class="agencias__mapa" data-api="${ctx}/api/agencias"
+         role="region" aria-label="Mapa de agencias de EurekaBank"></div>
+
+    <div class="agencias__panel">
+        <section class="op-card agencias__card" aria-labelledby="agencia-title">
+            <h2 id="agencia-title" class="receipt__title">Agencia</h2>
+            <div class="field">
+                <label class="field__label" for="agencia">Seleccione una agencia (o su marcador en el mapa)</label>
+                <select class="field__input" id="agencia" disabled>
+                    <option value="">Cargando agencias...</option>
+                </select>
+            </div>
+            <dl id="agencia-datos" class="receipt" hidden>
+                <div class="receipt__row"><dt>Nombre</dt><dd id="agencia-nombre"></dd></div>
+                <div class="receipt__row"><dt>Dirección</dt><dd id="agencia-direccion"></dd></div>
+                <div class="receipt__row"><dt>Ciudad</dt><dd id="agencia-ciudad"></dd></div>
+                <div class="receipt__row"><dt>Teléfono</dt><dd id="agencia-telefono"></dd></div>
+                <div class="receipt__row"><dt>Horario</dt><dd id="agencia-horario"></dd></div>
+                <div class="receipt__row"><dt>Servicios</dt><dd id="agencia-servicios"></dd></div>
+            </dl>
+        </section>
+
+        <section class="op-card agencias__card" aria-labelledby="ubicacion-title">
+            <h2 id="ubicacion-title" class="receipt__title">Su ubicación</h2>
+            <p id="estado-ubicacion" class="alert alert--info" role="status" hidden></p>
+            <div class="op-actions">
+                <button class="btn btn--secondary" type="button" id="ubicacion-manual">Ingresar manualmente</button>
+                <button class="btn btn--primary" type="button" id="usar-ubicacion">Usar mi ubicación</button>
+            </div>
+            <form id="form-ubicacion" class="op-form" hidden novalidate>
+                <p class="text-body">Haga clic en el mapa o ingrese la latitud y la longitud.</p>
+                <div class="agencias__coords">
+                    <div class="field">
+                        <label class="field__label" for="latitud">Latitud</label>
+                        <input class="field__input" type="text" id="latitud" inputmode="decimal"
+                               autocomplete="off" placeholder="-0.180653">
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="longitud">Longitud</label>
+                        <input class="field__input" type="text" id="longitud" inputmode="decimal"
+                               autocomplete="off" placeholder="-78.467834">
+                    </div>
+                </div>
+                <div class="op-actions">
+                    <button class="btn btn--secondary" type="submit">Usar estas coordenadas</button>
+                </div>
+            </form>
+            <p class="agencias__nota">Su ubicación solo se usa en este navegador para calcular las rutas: no se envía a EurekaBank ni se guarda.</p>
+        </section>
+
+        <section class="op-card agencias__card" aria-labelledby="rutas-title">
+            <h2 id="rutas-title" class="receipt__title">Rutas</h2>
+            <p id="estado-rutas" class="alert alert--info" role="status" hidden></p>
+            <div class="op-actions">
+                <button class="btn btn--primary" type="button" id="calcular-rutas" disabled>Calcular rutas</button>
+            </div>
+            <ol id="rutas" class="rutas" hidden></ol>
+            <div id="elegir-ruta" class="op-actions" hidden>
+                <button class="btn btn--secondary" type="button" id="ruta-rapida">Ruta más rápida</button>
+                <button class="btn btn--secondary" type="button" id="ruta-corta">Ruta más corta</button>
+            </div>
+        </section>
+    </div>
+</div>
+
+<section id="instrucciones-box" class="op-card agencias__instrucciones" aria-labelledby="instrucciones-title" hidden>
+    <h2 id="instrucciones-title" class="receipt__title">Instrucciones del recorrido</h2>
+    <p id="instrucciones-resumen" class="text-body"></p>
+    <ol id="instrucciones" class="instrucciones"></ol>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+        crossorigin="anonymous" defer></script>
+<script src="${ctx}/js/agencias.js" defer></script>

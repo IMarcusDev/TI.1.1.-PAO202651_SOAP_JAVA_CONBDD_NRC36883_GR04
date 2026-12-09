@@ -1,5 +1,7 @@
 package ec.edu.monster.fakes;
 
+import ec.edu.monster.ws.movimiento.ClienteDTO;
+import ec.edu.monster.ws.movimiento.ConsultaClienteResponseDTO;
 import ec.edu.monster.ws.movimiento.ConsultaMovimientosResponseDTO;
 import ec.edu.monster.ws.movimiento.CuentaDTO;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
@@ -14,6 +16,7 @@ import java.math.BigDecimal;
  * can check that the client sent the right operation and parameters.
  * Accounts known by consultarMovimientos: 00100001 (two movements) and
  * 00100004 (no movements); any other account does not exist.
+ * consultarCliente knows 00100001 (Ana Torres); a Cliente token can only query 00100001.
  */
 @WebService(
     endpointInterface = "ec.edu.monster.ws.movimiento.MovimientoWebService",
@@ -24,6 +27,7 @@ public class FakeMovimientoWebService implements MovimientoWebService {
   // Message of the real server for the ERS operations (legacy ones say "Token inválido")
   public static final String TOKEN_INVALIDO = "Token inválido o sesión expirada";
   public static final BigDecimal NUEVO_SALDO = new BigDecimal("1250.50");
+  public static final String NO_PERMITIDO = "Operación no permitida para su perfil";
 
   /**
    * Last call, fields joined with "|":
@@ -89,6 +93,37 @@ public class FakeMovimientoWebService implements MovimientoWebService {
     }
     r.setEstado(EstadosEnum.OK);
     r.setMensaje("Consulta de movimientos exitosa");
+    return r;
+  }
+
+  @Override
+  public ConsultaClienteResponseDTO consultarCliente(String token, String cuenta) {
+    lastCall = "consultarCliente|" + token + "|" + cuenta;
+    ConsultaClienteResponseDTO r = new ConsultaClienteResponseDTO();
+    r.setEstado(EstadosEnum.ERROR);
+    if (!valido(token)) {
+      r.setMensaje(TOKEN_INVALIDO);
+      return r;
+    }
+    // The Cliente of the fake login owns 00100001
+    if (FakeLoginWebService.TOKEN_CLIENTE.equals(token) && !"00100001".equals(cuenta)) {
+      r.setMensaje(NO_PERMITIDO);
+      return r;
+    }
+    if (!"00100001".equals(cuenta)) {
+      r.setMensaje("La cuenta no existe");
+      return r;
+    }
+    ClienteDTO c = new ClienteDTO();
+    c.setNombre("Ana");
+    c.setApellido("Torres");
+    c.setDni("1712345678");
+    c.setDireccion("Av. Amazonas N24-03, Quito");
+    c.setEstadoCliente("ACTIVO");
+    r.setCliente(c);
+    r.setCuenta(cuenta("00100001", "Ana Torres", "1250.00"));
+    r.setEstado(EstadosEnum.OK);
+    r.setMensaje("Consulta de cliente exitosa");
     return r;
   }
 

@@ -103,4 +103,32 @@ class MovimientoFormTest {
     assertEquals("$ 0.50", MovimientoForm.formatearImporte(new BigDecimal("0.5")));
     assertEquals("$ 150.00", MovimientoForm.transferencia("1", "2", "150").getImporteFormateado());
   }
+
+  // QR payment: only the amount (the account comes from the session, the merchant from the QR)
+
+  @Test
+  void qrPaymentAcceptsAValidAmount() {
+    MovimientoForm form = MovimientoForm.pago(" 24,50 ");
+
+    assertTrue(form.isValido(), () -> form.getErrores().toString());
+    assertEquals(new BigDecimal("24.50"), form.getImporte());
+    assertEquals("$ 24.50", form.getImporteFormateado());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "-5", "1.234", "abc"})
+  void qrPaymentRejectsZeroNegativeAndMoreThanTwoDecimals(String texto) {
+    MovimientoForm form = MovimientoForm.pago(texto);
+
+    assertFalse(form.isValido());
+    assertEquals(IMPORTE_INVALIDO, form.getErrores().get("importe"));
+    assertNull(form.getImporte());
+  }
+
+  @Test
+  void qrPaymentRequiresTheAmount() {
+    MovimientoForm form = MovimientoForm.pago("  ");
+
+    assertEquals(java.util.Map.of("importe", "Ingrese el importe"), form.getErrores());
+  }
 }

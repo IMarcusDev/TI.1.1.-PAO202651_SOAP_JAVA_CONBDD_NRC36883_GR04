@@ -45,8 +45,13 @@ public class MovimientoDTO {
         dto.accion = "SALIDA";
       }
       default -> {
+        // Pagos QR y sus anulaciones también son una fila origen → destino.
         boolean salida = cuenta.equals(m.getCuentaOrigen());
-        dto.tipoMovimiento = "Transferencia";
+        dto.tipoMovimiento = switch (m.getTipo()) {
+          case "PAGO QR" -> "Pago QR";
+          case "ANULACION QR" -> "Anulación pago QR";
+          default -> "Transferencia";
+        };
         dto.accion = salida ? "SALIDA" : "INGRESO";
         dto.cuentaReferencia = salida ? m.getCuentaDestino() : m.getCuentaOrigen();
       }
