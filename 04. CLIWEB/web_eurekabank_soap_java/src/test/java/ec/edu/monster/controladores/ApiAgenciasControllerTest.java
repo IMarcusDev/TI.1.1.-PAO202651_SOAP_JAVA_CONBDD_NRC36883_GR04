@@ -147,7 +147,7 @@ class ApiAgenciasControllerTest {
   }
 
   @Test
-  void serverErrorIsA503WithTheMessage() throws Exception {
+  void serverErrorIsA503WithoutInternalDetails() throws Exception {
     when(service.listarAgenciasActivas()).thenReturn(ListaAgenciasPublicas.error(EstadosEnum.ERROR,
         "No se pudo conectar con el servidor: http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService"));
 
@@ -158,8 +158,8 @@ class ApiAgenciasControllerTest {
     try (JsonReader reader = Json.createReader(new StringReader(json()))) {
       JsonObject error = reader.readObject();
       assertEquals(Set.of("error"), error.keySet());
-      assertEquals("No se pudo conectar con el servidor: "
-          + "http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService", error.getString("error"));
+      // Public endpoint: the SOAP address is internal information and must not leak (S22)
+      assertEquals("No se pudieron consultar las agencias", error.getString("error"));
     }
   }
 

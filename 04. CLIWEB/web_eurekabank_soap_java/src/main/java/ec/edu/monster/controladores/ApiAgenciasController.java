@@ -21,12 +21,13 @@ import java.util.logging.Logger;
  * GET /api/agencias -> [{codigo, nombre, direccion, ciudad, provincia, telefono, correo,
  *                       horario, servicios, latitud, longitud}, ...]
  * Only ACTIVA agencies with valid coordinates and only their public data; the coordinates are
- * JSON numbers. Server error or server down -> 503 {"error": message}. Never cached.
+ * JSON numbers. Server error or server down -> 503 {"error": generic message}; the cause is only logged. Never cached.
  * The client location never reaches this endpoint: routes are asked by the browser to OSRM.
  */
 @WebServlet(name = "ApiAgenciasController", urlPatterns = {"/api/agencias"})
 public class ApiAgenciasController extends HttpServlet {
   private static final Logger LOG = Logger.getLogger(ApiAgenciasController.class.getName());
+  private static final String ERROR_PUBLICO = "No se pudieron consultar las agencias";
 
   private final transient AgenciaService agenciaService;
 
@@ -47,8 +48,10 @@ public class ApiAgenciasController extends HttpServlet {
     ListaAgenciasPublicas lista = agenciaService.listarAgenciasActivas();
     if (lista == null || lista.estado() != EstadosEnum.OK) {
       response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-      String mensaje = lista == null ? "No se pudieron consultar las agencias" : lista.mensaje();
-      write(response, Json.createObjectBuilder().add("error", texto(mensaje)).build());
+      // Public endpoint: the real cause (it may hold the SOAP address) only goes to the log
+      LOG.warning("No se pudieron consultar las agencias: "
+          + (lista == null ? "sin respuesta" : lista.mensaje()));
+      write(response, Json.createObjectBuilder().add("error", ERROR_PUBLICO).build());
       return;
     }
 
@@ -87,10 +90,6 @@ public class ApiAgenciasController extends HttpServlet {
     } else {
       o.add(campo, valor);
     }
-  }
-
-  private static String texto(String valor) {
-    return valor == null ? "" : valor;
   }
 
   private static void write(HttpServletResponse response, JsonStructure json) throws IOException {
