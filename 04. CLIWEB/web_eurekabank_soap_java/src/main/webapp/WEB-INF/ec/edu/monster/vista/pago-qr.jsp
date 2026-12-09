@@ -4,11 +4,14 @@
 <%--
   "Pagar con QR" view (Cliente-only). Rendered by PagoQrController (GET/POST /pago-qr).
   Request attribute "vista" selects the state:
-    escaner      -> camera scanner (js/pago-qr.js + html5-qrcode) and manual entry (GET ?contenido=);
-                    optional contenido, errores.contenido, error
+    escaner      -> camera scanner (js/pago-qr.js + html5-qrcode) and manual entry
+                    (GET ?contenido=&solicitud=, both submit the same form);
+                    solicitud hidden; optional contenido, errores.contenido, error
     confirmacion -> merchant data from the server (comercio: nombre, ruc, direccion), source
-                    account (cuenta), amount form with contenido + claveIdempotencia hidden;
-                    optional importe, errores.importe, error
+                    account (cuenta), amount form with contenido + solicitud + claveIdempotencia
+                    hidden; optional importe, errores.importe, error
+    pagado       -> the payment request was already paid (Back after paying): no form, only a
+                    link to the receipt (referencia)
   Without a camera, without permission or without the library, the manual entry still works.
   Every dynamic value is escaped (c:out / fn:escapeXml).
 --%>
@@ -57,6 +60,7 @@
                     <form class="op-form" method="post" action="${ctx}/pago-qr">
                         <%@ include file="partials/csrf.jspf" %>
                         <input type="hidden" name="contenido" value="${fn:escapeXml(contenido)}">
+                        <input type="hidden" name="solicitud" value="${fn:escapeXml(solicitud)}">
                         <input type="hidden" name="claveIdempotencia" value="${fn:escapeXml(claveIdempotencia)}">
                         <div class="field">
                             <label class="field__label" for="importe">Importe (USD)</label>
@@ -78,6 +82,24 @@
                 </section>
             </c:when>
 
+            <%-- ===== Closed request: it can never be paid again ===== --%>
+            <c:when test="${vista eq 'pagado'}">
+                <c:url var="comprobanteUrl" value="/comprobante">
+                    <c:param name="referencia" value="${referencia}"/>
+                </c:url>
+                <section class="op-card" aria-labelledby="pagado-title">
+                    <h2 id="pagado-title" class="receipt__title">Este pago ya fue realizado</h2>
+                    <p class="alert alert--info" role="status">
+                        Referencia: <c:out value="${referencia}"/>.
+                        Para pagar de nuevo, escanee el código QR nuevamente.
+                    </p>
+                    <div class="op-actions">
+                        <a class="btn btn--secondary" href="${ctx}/pago-qr">Nuevo pago</a>
+                        <a class="btn btn--primary" href="${fn:escapeXml(comprobanteUrl)}">Ver comprobante</a>
+                    </div>
+                </section>
+            </c:when>
+
             <%-- ===== Scanner + manual entry ===== --%>
             <c:otherwise>
                 <section class="op-card" aria-labelledby="camara-title">
@@ -92,6 +114,8 @@
 
                 <form id="form-qr" class="op-card" method="get" action="${ctx}/pago-qr">
                     <h2 class="receipt__title">Ingreso manual</h2>
+                    <%-- Payment request of this scan, also sent by the camera (js/pago-qr.js) --%>
+                    <input type="hidden" name="solicitud" value="${fn:escapeXml(solicitud)}">
                     <div class="field">
                         <label class="field__label" for="contenido">Contenido del código QR</label>
                         <input class="field__input${not empty errores.contenido ? ' field__input--error' : ''}"
