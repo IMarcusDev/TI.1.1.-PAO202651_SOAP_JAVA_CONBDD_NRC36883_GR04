@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo la carpeta de imágenes QR temporales se comparte con otras apps (con permiso de lectura temporal). -->
+<paths>
+    <cache-path name="qr" path="qr/" />
+</paths>

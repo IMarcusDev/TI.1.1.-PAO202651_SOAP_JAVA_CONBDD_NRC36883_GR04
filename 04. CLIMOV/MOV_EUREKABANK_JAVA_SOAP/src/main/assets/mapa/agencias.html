@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Agencias y rutas</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="agencias.css">
+</head>
+<body>
+<p id="mensaje-mapa" class="alert alert--error" role="alert" hidden></p>
+
+<div id="mapa" class="mapa" role="region" aria-label="Mapa de agencias de EurekaBank"></div>
+
+<main class="panel">
+    <section class="card" aria-labelledby="agencia-title">
+        <h2 id="agencia-title">Agencia</h2>
+        <label class="label" for="agencia">Seleccione una agencia (o su marcador en el mapa)</label>
+        <select class="input" id="agencia" disabled>
+            <option value="">Cargando agencias...</option>
+        </select>
+        <dl id="agencia-datos" class="datos" hidden>
+            <div><dt>Nombre</dt><dd id="agencia-nombre"></dd></div>
+            <div><dt>Dirección</dt><dd id="agencia-direccion"></dd></div>
+            <div><dt>Ciudad</dt><dd id="agencia-ciudad"></dd></div>
+            <div><dt>Teléfono</dt><dd id="agencia-telefono"></dd></div>
+            <div><dt>Horario</dt><dd id="agencia-horario"></dd></div>
+            <div><dt>Servicios</dt><dd id="agencia-servicios"></dd></div>
+        </dl>
+    </section>
+
+    <section class="card" aria-labelledby="ubicacion-title">
+        <h2 id="ubicacion-title">Su ubicación</h2>
+        <p id="estado-ubicacion" class="alert alert--info" role="status" hidden></p>
+        <div class="acciones">
+            <button class="btn btn--secundario" type="button" id="ubicacion-manual">Ingresar manualmente</button>
+            <button class="btn btn--primario" type="button" id="usar-ubicacion">Usar mi ubicación</button>
+        </div>
+        <form id="form-ubicacion" hidden novalidate>
+            <p class="nota">Toque el mapa o ingrese la latitud y la longitud.</p>
+            <div class="coords">
+                <div>
+                    <label class="label" for="latitud">Latitud</label>
+                    <input class="input" type="text" id="latitud" inputmode="decimal" autocomplete="off" placeholder="-0.180653">
+                </div>
+                <div>
+                    <label class="label" for="longitud">Longitud</label>
+                    <input class="input" type="text" id="longitud" inputmode="decimal" autocomplete="off" placeholder="-78.467834">
+                </div>
+            </div>
+            <div class="acciones">
+                <button class="btn btn--secundario" type="submit">Usar estas coordenadas</button>
+            </div>
+        </form>
+        <p class="nota">Su ubicación solo se usa en este dispositivo para calcular las rutas: no se envía a EurekaBank ni se guarda.</p>
+    </section>
+
+    <section class="card" aria-labelledby="rutas-title">
+        <h2 id="rutas-title">Rutas</h2>
+        <p id="estado-rutas" class="alert alert--info" role="status" hidden></p>
+        <div class="acciones">
+            <button class="btn btn--primario" type="button" id="calcular-rutas" disabled>Calcular rutas</button>
+        </div>
+        <ol id="rutas" class="rutas" hidden></ol>
+        <div id="elegir-ruta" class="acciones" hidden>
+            <button class="btn btn--secundario" type="button" id="ruta-rapida">Ruta más rápida</button>
+            <button class="btn btn--secundario" type="button" id="ruta-corta">Ruta más corta</button>
+        </div>
+    </section>
+
+    <section id="instrucciones-box" class="card" aria-labelledby="instrucciones-title" hidden>
+        <h2 id="instrucciones-title">Instrucciones del recorrido</h2>
+        <p id="instrucciones-resumen" class="nota"></p>
+        <ol id="instrucciones" class="instrucciones"></ol>
+    </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+        crossorigin="anonymous"></script>
+<script src="agencias.js"></script>
+</body>
+</html>

@@ -87,6 +87,24 @@ public class ClienteYConversionControladorTest {
     }
 
     @Test
+    public void monedas_seMuestranConSuNombreEntreParentesis() {
+        ConversionControlador c = new ConversionControlador(repositorio, tasas, Sesiones.cliente());
+
+        assertEquals(java.util.Arrays.asList("EUR (Euro)", "GBP (Libra esterlina)", "JPY (Yen japonés)",
+                "CAD (Dólar canadiense)", "MXN (Peso mexicano)", "BRL (Real brasileño)", "CHF (Franco suizo)",
+                "CNY (Yuan chino)"), c.etiquetasMonedas());
+    }
+
+    @Test
+    public void monedaElegidaPorSuEtiqueta_seConvierteConSuCodigo() {
+        Resultado<Conversion> r = new ConversionControlador(repositorio, tasas, Sesiones.cliente())
+                .convertir(null, "JPY (Yen japonés)");
+
+        assertTrue(r.isExito());
+        assertEquals("JPY", monedasPedidas.get(0));
+    }
+
+    @Test
     public void monedaNoOfrecida_seRechazaSinConsultarNada() {
         ConversionControlador c = new ConversionControlador(repositorio, tasas, Sesiones.cliente());
 
