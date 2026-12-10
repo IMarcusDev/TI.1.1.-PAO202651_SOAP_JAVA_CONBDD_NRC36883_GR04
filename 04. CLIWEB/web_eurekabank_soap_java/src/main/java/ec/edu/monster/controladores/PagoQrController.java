@@ -2,6 +2,7 @@ package ec.edu.monster.controladores;
 
 import ec.edu.monster.modelos.dto.ConsultaQr;
 import ec.edu.monster.modelos.dto.ResultadoPago;
+import ec.edu.monster.modelos.dto.SolicitudesPagoQr;
 import ec.edu.monster.modelos.servicios.CodigoQrService;
 import ec.edu.monster.modelos.servicios.PagoQrService;
 import ec.edu.monster.ws.pagoqr.EstadosEnum;
@@ -16,17 +17,22 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
  * Controller of the "Pagar con QR" screen (Cliente-only, AuthFilter).
- * GET  /pago-qr                -> camera scanner + manual entry (vista = escaner)
- * GET  /pago-qr?contenido=QR   -> merchant name, RUC and address + amount form (vista = confirmacion);
- *                                 the merchant is always shown before confirming
- * POST /pago-qr                -> validates the amount, pays and redirects to /comprobante (PRG)
- * The idempotency key is a UUID created here when the confirmation is rendered (hidden field):
- * a resubmitted form sends the same key and the server returns the original payment.
+ * GET  /pago-qr                -> camera scanner + manual entry with a new payment request
+ *                                 (vista = escaner, hidden field solicitud)
+ * GET  /pago-qr?contenido=QR&solicitud=S
+ *                              -> open S: merchant name, RUC and address + amount form
+ *                                 (vista = confirmacion); the merchant is always shown before confirming
+ *                              -> closed S (already paid): link to its receipt (vista = pagado)
+ * POST /pago-qr                -> validates S, its key and the amount, pays, closes S and
+ *                                 redirects to /comprobante (PRG)
+ * Each scan opens one request bound in the session to one server-generated idempotency key
+ * (SolicitudesPagoQr): a resubmitted form or a retry after an error sends the same key and the
+ * server returns the original payment, and going Back after paying shows the closed request
+ * instead of a form with a new key. Paying again needs a new scan.
  * The source account is the one in session; the server takes it from the token.
  */
 @WebServlet(name = "PagoQrController", urlPatterns = {"/pago-qr"})
@@ -39,6 +45,10 @@ public class PagoQrController extends HttpServlet {
   private static final String CONTENIDO_VACIO = "Ingrese el contenido del código QR";
   private static final String SOLICITUD_INVALIDA =
       "La solicitud de pago no es válida, escanee el código nuevamente";
+  private static final String SOLICITUD_EXPIRADA =
+      "La solicitud de pago no es válida o expiró, escanee el código nuevamente";
+  // Session attribute holding the payment requests of the Cliente
+  static final String SOLICITUDES = "solicitudesPagoQr";
   private static final Pattern UUID_TEXTO =
       Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
@@ -65,28 +75,44 @@ public class PagoQrController extends HttpServlet {
     response.setHeader("Cache-Control", "no-store");
     request.setAttribute("cuenta", cuentaCliente(session));
 
+    SolicitudesPagoQr solicitudes = solicitudes(session);
     String contenido = request.getParameter("contenido");
     if (contenido == null) {
-      render(request, response, "escaner");
+      // A new scan always opens a new payment request
+      showScanner(request, response, solicitudes.abrir(), null);
+      return;
+    }
+
+    String solicitud = strip(request.getParameter("solicitud"));
+    // Back after paying: the request is closed, its receipt is shown instead of a new form
+    String referencia = solicitudes.referencia(solicitud);
+    if (referencia != null) {
+      request.setAttribute("referencia", referencia);
+      render(request, response, "pagado");
+      return;
+    }
+    if (!solicitudes.estaAbierta(solicitud)) {
+      showScanner(request, response, solicitudes.abrir(), SOLICITUD_EXPIRADA);
       return;
     }
 
     contenido = contenido.strip();
     if (contenido.isEmpty()) {
       request.setAttribute("errores", Map.of("contenido", CONTENIDO_VACIO));
-      render(request, response, "escaner");
+      showScanner(request, response, solicitud, null);
       return;
     }
     // Checked here too: a wrong format never reaches the server
     if (!CodigoQrService.esContenidoValido(contenido)) {
       request.setAttribute("contenido", contenido);
       request.setAttribute("errores", Map.of("contenido", CodigoQrService.FORMATO_INVALIDO));
-      render(request, response, "escaner");
+      showScanner(request, response, solicitud, null);
       return;
     }
 
-    // A fresh key per confirmation: a new payment is never mistaken for a repeated one
-    showConfirmation(request, response, token, contenido, UUID.randomUUID().toString(), null);
+    // The key bound to this request: every GET of the same scan renders the same key
+    showConfirmation(request, response, token, contenido, solicitud, solicitudes.clave(solicitud),
+        null);
   }
 
   @Override
@@ -101,14 +127,20 @@ public class PagoQrController extends HttpServlet {
     response.setHeader("Cache-Control", "no-store");
     request.setAttribute("cuenta", cuentaCliente(session));
 
+    SolicitudesPagoQr solicitudes = solicitudes(session);
+    String solicitud = strip(request.getParameter("solicitud"));
     String contenido = strip(request.getParameter("contenido"));
     String clave = strip(request.getParameter("claveIdempotencia"));
     String importe = request.getParameter("importe");
 
     // Hidden fields can be tampered with: start again from the scanner
     if (!CodigoQrService.esContenidoValido(contenido) || !UUID_TEXTO.matcher(clave).matches()) {
-      request.setAttribute("error", SOLICITUD_INVALIDA);
-      render(request, response, "escaner");
+      showScanner(request, response, solicitudes.abrir(), SOLICITUD_INVALIDA);
+      return;
+    }
+    // Only the key the server bound to an open request: a closed (paid) request never pays again
+    if (!solicitudes.aceptaClave(solicitud, clave)) {
+      showScanner(request, response, solicitudes.abrir(), SOLICITUD_EXPIRADA);
       return;
     }
 
@@ -116,19 +148,21 @@ public class PagoQrController extends HttpServlet {
     MovimientoForm form = MovimientoForm.pago(importe);
     if (!form.isValido()) {
       request.setAttribute("errores", form.getErrores());
-      showConfirmation(request, response, token, contenido, clave, null);
+      showConfirmation(request, response, token, contenido, solicitud, clave, null);
       return;
     }
 
     ResultadoPago resultado = pagoQrService.pagarQr(token, contenido, form.getImporte(), clave);
     if (resultado == null || resultado.estado() != EstadosEnum.OK || resultado.getPago() == null) {
-      // Same key on purpose: if the payment did go through, retrying will not pay twice
-      showConfirmation(request, response, token, contenido, clave, resultado == null
+      // The request stays open with the same key: if the payment did go through, retrying will
+      // not pay twice
+      showConfirmation(request, response, token, contenido, solicitud, clave, resultado == null
           ? "No se pudo registrar el pago" : resultado.mensaje());
       return;
     }
 
     String referencia = resultado.getPago().getReferencia();
+    solicitudes.cerrar(solicitud, referencia);
     // Only Strings in the session; the new balance only comes in this answer
     Map<String, String> comprobante = new LinkedHashMap<>();
     comprobante.put("referencia", referencia);
@@ -146,14 +180,13 @@ public class PagoQrController extends HttpServlet {
    * When the code is no longer valid, back to the scanner with the error.
    */
   private void showConfirmation(HttpServletRequest request, HttpServletResponse response,
-      String token, String contenido, String clave, String error)
+      String token, String contenido, String solicitud, String clave, String error)
       throws ServletException, IOException {
     ConsultaQr consulta = pagoQrService.consultarQr(token, contenido);
     if (consulta == null || consulta.estado() != EstadosEnum.OK || consulta.getComercio() == null) {
       request.setAttribute("contenido", contenido);
-      request.setAttribute("error", error != null ? error
+      showScanner(request, response, solicitud, error != null ? error
           : consulta == null ? "No se pudo consultar el código QR" : consulta.mensaje());
-      render(request, response, "escaner");
       return;
     }
     if (error != null) {
@@ -161,8 +194,32 @@ public class PagoQrController extends HttpServlet {
     }
     request.setAttribute("comercio", consulta.getComercio());
     request.setAttribute("contenido", contenido);
+    request.setAttribute("solicitud", solicitud);
     request.setAttribute("claveIdempotencia", clave);
     render(request, response, "confirmacion");
+  }
+
+  // Scanner + manual entry; the form carries the payment request it belongs to
+  private static void showScanner(HttpServletRequest request, HttpServletResponse response,
+      String solicitud, String error) throws ServletException, IOException {
+    if (error != null) {
+      request.setAttribute("error", error);
+    }
+    request.setAttribute("solicitud", solicitud);
+    render(request, response, "escaner");
+  }
+
+  // Payment requests of this session, created once (Strings only, bounded, thread-safe)
+  private static SolicitudesPagoQr solicitudes(HttpSession session) {
+    synchronized (session) {
+      Object guardadas = session.getAttribute(SOLICITUDES);
+      if (guardadas instanceof SolicitudesPagoQr solicitudes) {
+        return solicitudes;
+      }
+      SolicitudesPagoQr solicitudes = new SolicitudesPagoQr();
+      session.setAttribute(SOLICITUDES, solicitudes);
+      return solicitudes;
+    }
   }
 
   private static void render(HttpServletRequest request, HttpServletResponse response, String vista)

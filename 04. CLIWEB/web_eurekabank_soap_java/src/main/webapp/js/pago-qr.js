@@ -1,7 +1,8 @@
 /*
  * Camera scanner of "Pagar con QR" (html5-qrcode 2.3.8, loaded before this file).
- * A code read by the camera fills the manual entry field and submits it (GET /pago-qr?contenido=),
- * so both paths reach the same server-side checks. Without the library, without a camera,
+ * A code read by the camera fills the manual entry field and submits that same form
+ * (GET /pago-qr?contenido=&solicitud=), so both paths send the payment request of this scan
+ * (hidden field "solicitud") and reach the same server-side checks. Without the library, without a camera,
  * outside a secure context (HTTPS or localhost) or when the permission is denied, the camera
  * button is disabled or reports the problem and the manual entry keeps working.
  */
