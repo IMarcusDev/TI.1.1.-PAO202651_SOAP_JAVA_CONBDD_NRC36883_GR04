@@ -37,8 +37,21 @@ public class ConversionControlador extends ControladorConSesion {
         this.tasas = tasas;
     }
 
+    /** Nombre de cada moneda ofrecida, en el mismo orden que MONEDAS. */
+    private static final List<String> NOMBRES = Arrays.asList("Euro", "Libra esterlina", "Yen japonés",
+            "Dólar canadiense", "Peso mexicano", "Real brasileño", "Franco suizo", "Yuan chino");
+
     public List<String> monedas() {
         return MONEDAS;
+    }
+
+    /** Etiquetas del selector: el código con el nombre entre paréntesis, por ejemplo "EUR (Euro)". */
+    public List<String> etiquetasMonedas() {
+        List<String> etiquetas = new java.util.ArrayList<>();
+        for (int i = 0; i < MONEDAS.size(); i++) {
+            etiquetas.add(MONEDAS.get(i) + " (" + NOMBRES.get(i) + ")");
+        }
+        return etiquetas;
     }
 
     public String errorCuenta(String cuentaIngresada) {
@@ -47,7 +60,10 @@ public class ConversionControlador extends ControladorConSesion {
 
     /** Se ejecuta fuera del hilo principal: consulta el saldo y luego la tasa. */
     public Resultado<Conversion> convertir(String cuentaIngresada, String monedaDestino) {
-        String moneda = monedaDestino == null ? "" : monedaDestino.trim().toUpperCase(Locale.ROOT);
+        // Acepta el código solo o la etiqueta del selector ("EUR (Euro)"): vale lo que va antes del paréntesis
+        String texto = monedaDestino == null ? "" : monedaDestino;
+        int parentesis = texto.indexOf('(');
+        String moneda = (parentesis < 0 ? texto : texto.substring(0, parentesis)).trim().toUpperCase(Locale.ROOT);
         if (moneda.isEmpty()) {
             return Resultado.error(MONEDA_VACIA);
         }

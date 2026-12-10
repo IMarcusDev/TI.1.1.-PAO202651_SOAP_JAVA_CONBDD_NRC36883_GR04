@@ -37,8 +37,8 @@ public class ConversionActivity extends ConsultaCuentaActivity {
         tilMoneda = findViewById(R.id.tilMoneda);
         txtMoneda = findViewById(R.id.txtMoneda);
         tilMoneda.setVisibility(View.VISIBLE);
-        txtMoneda.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, controlador().monedas()));
-        txtMoneda.setText(controlador().monedas().get(0), false);
+        txtMoneda.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, controlador().etiquetasMonedas()));
+        txtMoneda.setText(controlador().etiquetasMonedas().get(0), false);
         txtMoneda.setOnItemClickListener((padre, vista, posicion, id) -> tilMoneda.setError(null));
         btnConsultar.setText(R.string.convertir);
         lblNota.setText(R.string.conversion_nota);
