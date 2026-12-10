@@ -39,11 +39,15 @@ public class Agencia {
         this.estado = estado;
     }
 
-    /** Coordenadas válidas: no nulas, dentro de rango. Una agencia inválida se excluye del mapa (MAP12). */
+    /**
+     * Misma regla que el servidor y el mapa web: no nulas, dentro de rango y no ambas 0.
+     * Una agencia inválida se excluye del mapa (MAP12).
+     */
     public boolean tieneCoordenadasValidas() {
         return latitud != null && longitud != null
                 && latitud.abs().compareTo(BigDecimal.valueOf(90)) <= 0
-                && longitud.abs().compareTo(BigDecimal.valueOf(180)) <= 0;
+                && longitud.abs().compareTo(BigDecimal.valueOf(180)) <= 0
+                && !(latitud.signum() == 0 && longitud.signum() == 0);
     }
 
     public String getCodigo() {
