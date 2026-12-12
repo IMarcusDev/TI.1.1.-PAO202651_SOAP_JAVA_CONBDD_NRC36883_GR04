@@ -6,7 +6,7 @@
   activeNav (inicio | cuenta | conversion | movimientos | deposito | retiro | transferencia |
   establecimientos | pago-qr | historial-pagos | agencias | admin-agencias) to highlight the
   current screen.
-  Depósito is employee-only (AuthFilter): a Cliente sees it disabled.
+  Depósito is employee-only (AuthFilter): a Cliente does not see it (ECUD3).
   QR payments: Establecimientos only for the Empleado, Pagar con QR only for the Cliente,
   Historial de pagos for both (the receipt highlights historial-pagos).
   Agencies: Agencias y rutas (public map) for both, Administrar agencias only for the Empleado.
@@ -20,14 +20,10 @@
             <li><a class="nav__item${activeNav eq 'cuenta' ? ' nav__item--active' : ''}" href="${ctx}/cuenta"<c:if test="${activeNav eq 'cuenta'}"> aria-current="page"</c:if>>Mi cuenta</a></li>
             <li><a class="nav__item${activeNav eq 'conversion' ? ' nav__item--active' : ''}" href="${ctx}/conversion"<c:if test="${activeNav eq 'conversion'}"> aria-current="page"</c:if>>Conversión de moneda</a></li>
             <li><a class="nav__item${activeNav eq 'movimientos' ? ' nav__item--active' : ''}" href="${ctx}/movimientos"<c:if test="${activeNav eq 'movimientos'}"> aria-current="page"</c:if>>Consultar movimientos</a></li>
-            <c:choose>
-                <c:when test="${esEmpleado}">
-                    <li><a class="nav__item${activeNav eq 'deposito' ? ' nav__item--active' : ''}" href="${ctx}/deposito"<c:if test="${activeNav eq 'deposito'}"> aria-current="page"</c:if>>Depósito</a></li>
-                </c:when>
-                <c:otherwise>
-                    <li><span class="nav__item nav__item--disabled" aria-disabled="true">Depósito <span class="nav__soon">Próximamente</span></span></li>
-                </c:otherwise>
-            </c:choose>
+            <%-- revisado y aprobado por Marcos Escobar: ECUD3, a Cliente only sees Retiro and Transferencia --%>
+            <c:if test="${esEmpleado}">
+                <li><a class="nav__item${activeNav eq 'deposito' ? ' nav__item--active' : ''}" href="${ctx}/deposito"<c:if test="${activeNav eq 'deposito'}"> aria-current="page"</c:if>>Depósito</a></li>
+            </c:if>
             <li><a class="nav__item${activeNav eq 'retiro' ? ' nav__item--active' : ''}" href="${ctx}/retiro"<c:if test="${activeNav eq 'retiro'}"> aria-current="page"</c:if>>Retiro</a></li>
             <li><a class="nav__item${activeNav eq 'transferencia' ? ' nav__item--active' : ''}" href="${ctx}/transferencia"<c:if test="${activeNav eq 'transferencia'}"> aria-current="page"</c:if>>Transferencia</a></li>
             <c:choose>
@@ -39,7 +35,7 @@
                 </c:otherwise>
             </c:choose>
             <li><a class="nav__item${activeNav eq 'historial-pagos' ? ' nav__item--active' : ''}" href="${ctx}/historial-pagos"<c:if test="${activeNav eq 'historial-pagos'}"> aria-current="page"</c:if>>Historial de pagos</a></li>
-            <li><a class="nav__item${activeNav eq 'agencias' ? ' nav__item--active' : ''}" href="${ctx}/agencias"<c:if test="${activeNav eq 'agencias'}"> aria-current="page"</c:if>>Agencias y rutas</a></li>
+            <li><a class="nav__item${activeNav eq 'agencias' ? ' nav__item--active' : ''}" href="${ctx}/agencias"<c:if test="${activeNav eq 'agencias'}"> aria-current="page"</c:if>>Agencias</a></li>
             <c:if test="${esEmpleado}">
                 <li><a class="nav__item${activeNav eq 'admin-agencias' ? ' nav__item--active' : ''}" href="${ctx}/admin-agencias"<c:if test="${activeNav eq 'admin-agencias'}"> aria-current="page"</c:if>>Administrar agencias</a></li>
             </c:if>

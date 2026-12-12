@@ -68,7 +68,7 @@
                 </h2>
                 <c:choose>
                     <c:when test="${historial.sinPagos}">
-                        <p class="alert alert--info" role="status">No hay pagos registrados</p>
+                        <div class="vacio" role="status"><%-- revisado y aprobado por Marcos Escobar: Mike in the empty state --%><img class="vacio__mike" src="${pageContext.request.contextPath}/img/monstruo_mike.png" alt="" width="72" height="72"><p class="vacio__texto">No hay pagos registrados</p></div>
                     </c:when>
                     <c:otherwise>
                         <div class="history__scroll">

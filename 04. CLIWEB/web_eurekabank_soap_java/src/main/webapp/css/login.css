@@ -8,11 +8,32 @@
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  padding: 16px;
-  background: var(--brand-900);
+  padding: 120px 16px 32px;
+  /* revisado y aprobado por Marcos Escobar: navy-to-teal with the monsters watermark (.patron) */
+  background: linear-gradient(150deg, var(--brand-900) 0%, var(--brand-700) 55%, #0f5f74 100%);
+}
+
+/* The card and Mike & Sulley peeking from behind its top edge */
+.login-escena {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+
+.login-escena__monstruos {
+  position: absolute;
+  right: 28px;
+  bottom: calc(100% - 46px);
+  z-index: 0;
+  width: 150px;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
 }
 
 .login-card {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -21,7 +42,7 @@
   padding: 32px;
   border-radius: var(--radius-lg);
   background: var(--white);
-  box-shadow: 0 8px 24px rgba(10, 36, 69, 0.12);
+  box-shadow: var(--shadow-lg);
 }
 
 .login-card__top {
@@ -83,5 +104,10 @@
 @media (max-width: 480px) {
   .login-card {
     padding: 24px;
+  }
+
+  .login-escena__monstruos {
+    width: 120px;
+    right: 16px;
   }
 }

@@ -25,12 +25,16 @@
     <%@ include file="partials/sidebar.jspf" %>
 
     <main class="content">
-        <div class="content__title">
-            <h1 class="text-heading-xl">Bienvenido, <c:out value="${sessionScope.nombre}"/></h1>
-            <p class="text-body">Seleccione una operación</p>
-        </div>
+        <%-- revisado y aprobado por Marcos Escobar: hero with the monsters watermark and Mike & Sulley --%>
+        <section class="hero patron" aria-labelledby="hero-title">
+            <div class="hero__texto">
+                <h1 id="hero-title" class="hero__saludo">Bienvenido, <c:out value="${sessionScope.nombre}"/></h1>
+                <p class="hero__subtitulo">Seleccione una operación</p>
+            </div>
+            <img class="hero__monstruos" src="${ctx}/img/monstruos_bienvenida.png" alt="" width="253" height="270">
+        </section>
 
-        <div class="cards">
+        <div class="cards cards--home">
             <a class="card" href="${ctx}/cuenta">
                 <span class="card__icon" aria-hidden="true">M</span>
                 <span class="card__title">Mi cuenta</span>
@@ -38,8 +42,8 @@
             </a>
             <a class="card" href="${ctx}/conversion">
                 <span class="card__icon" aria-hidden="true">$</span>
-                <span class="card__title">Conversión de saldo</span>
-                <span class="card__text">Equivalente del saldo en otra moneda</span>
+                <span class="card__title">Conversión de moneda</span>
+                <span class="card__text">Equivalente de un monto en otra moneda</span>
             </a>
             <a class="card" href="${ctx}/movimientos">
                 <span class="card__icon" aria-hidden="true">C</span>
@@ -84,12 +88,7 @@
                     </a>
                 </c:when>
                 <c:otherwise>
-                    <div class="card card--disabled" aria-disabled="true">
-                        <span class="card__icon" aria-hidden="true">D</span>
-                        <span class="card__title">Depósito</span>
-                        <span class="card__text">Registrar un ingreso en una cuenta</span>
-                        <span class="card__soon">Próximamente</span>
-                    </div>
+                    <%-- revisado y aprobado por Marcos Escobar: no Depósito for a Cliente (ECUD3) --%>
                     <a class="card" href="${ctx}/retiro">
                         <span class="card__icon" aria-hidden="true">R</span>
                         <span class="card__title">Retiro</span>
@@ -115,8 +114,8 @@
             <%-- Public map (no login needed): also linked from the login screen --%>
             <a class="card" href="${ctx}/agencias">
                 <span class="card__icon" aria-hidden="true">A</span>
-                <span class="card__title">Agencias y rutas</span>
-                <span class="card__text">Agencias en el mapa y rutas para llegar</span>
+                <span class="card__title">Agencias</span>
+                <span class="card__text">La agencia más cercana y cómo llegar</span>
             </a>
         </div>
 

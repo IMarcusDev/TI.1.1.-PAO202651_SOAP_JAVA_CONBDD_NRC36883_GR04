@@ -22,6 +22,7 @@ a.btn {
   background: var(--white);
   border: 1px solid var(--gray-300);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .op-form {
