@@ -78,6 +78,19 @@
                         <%@ include file="partials/csrf.jspf" %>
                         <input type="hidden" name="cuenta" value="${fn:escapeXml(cuenta)}">
                         <input type="hidden" name="importe" value="${fn:escapeXml(importe)}">
+                        <%-- revisado y aprobado por Marcos Escobar: the Empleado types the account key (ECUD3) --%>
+                        <c:if test="${sessionScope.tipoUsuario eq 'Empleado'}">
+                            <div class="field">
+                                <label class="field__label" for="clave">Clave de la cuenta</label>
+                                <input class="field__input${not empty errores.clave ? ' field__input--error' : ''}"
+                                       type="password" id="clave" name="clave" inputmode="numeric" maxlength="30"
+                                       autocomplete="off" required
+                                       <c:if test="${not empty errores.clave}">aria-invalid="true" aria-describedby="clave-error"</c:if>>
+                                <c:if test="${not empty errores.clave}">
+                                    <span id="clave-error" class="field__message field__message--error"><c:out value="${errores.clave}"/></span>
+                                </c:if>
+                            </div>
+                        </c:if>
                         <div class="op-actions">
                             <button class="btn btn--secondary" type="submit" name="paso" value="editar">Volver</button>
                             <button class="btn btn--danger" type="submit" name="paso" value="confirmar">Confirmar</button>
