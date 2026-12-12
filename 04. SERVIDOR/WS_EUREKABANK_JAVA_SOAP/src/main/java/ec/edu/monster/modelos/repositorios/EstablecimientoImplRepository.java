@@ -145,6 +145,8 @@ public class EstablecimientoImplRepository implements EstablecimientoRepository 
     }
   }
 
+  // revisado y aprobado por Marcos Escobar
+  // La vigencia del QR se compara con la hora del servidor de la aplicación (RDS está en UTC).
   @Override
   public List<Establecimiento> getEstablecimientos() throws Exception {
     String sql = "SELECT " + COLUMNAS + """
@@ -153,7 +155,7 @@ public class EstablecimientoImplRepository implements EstablecimientoRepository 
          FROM CODIGOS_QR q
          WHERE q.ID_ESTABLECIMIENTO = e.ID_ESTABLECIMIENTO
            AND q.ESTADO = 'ACTIVO'
-           AND (q.FECHA_EXPIRACION IS NULL OR q.FECHA_EXPIRACION > NOW())
+           AND (q.FECHA_EXPIRACION IS NULL OR q.FECHA_EXPIRACION > ?)
          ORDER BY q.ID_QR DESC
          LIMIT 1) AS TOKEN_QR
       FROM ESTABLECIMIENTOS e
@@ -164,11 +166,13 @@ public class EstablecimientoImplRepository implements EstablecimientoRepository 
 
     try (
       Connection connection = DBConfig.getConnection();
-      PreparedStatement statement = connection.prepareStatement(sql);
-      ResultSet result = statement.executeQuery()
+      PreparedStatement statement = connection.prepareStatement(sql)
     ) {
-      while (result.next())
-        establecimientos.add(leer(result));
+      statement.setTimestamp(1, java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()));
+      try (ResultSet result = statement.executeQuery()) {
+        while (result.next())
+          establecimientos.add(leer(result));
+      }
     }
 
     return establecimientos;

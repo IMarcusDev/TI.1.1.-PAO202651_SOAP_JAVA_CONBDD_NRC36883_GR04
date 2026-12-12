@@ -69,8 +69,10 @@ public class MovimientoImplRepository implements MovimientoRepository {
     }
   }
 
-  //revisado y aprovado por Marcos Escobar
-  // Usa la conexión de la transacción en curso y guarda la fecha con la hora (NOW()).
+  // revisado y aprobado por Marcos Escobar
+  // Usa la conexión de la transacción en curso. La fecha y hora son las del servidor de la
+  // aplicación, no las de la base: Amazon RDS trabaja en UTC y NOW() daría 5 horas más.
+  // El importe se guarda como DECIMAL(15,2) exacto.
   @Override
   public Movimiento registerMovimiento(Connection connection, Movimiento m) throws Exception {
     String sql = """
@@ -84,7 +86,7 @@ public class MovimientoImplRepository implements MovimientoRepository {
         ((SELECT mt.ID_TIPO_MOVIMIENTO FROM MOVIMIENTO_TIPOS mt WHERE mt.NOMBRE_TIPO_MOVIMIENTO = ?),
         ?,
         ?,
-        NOW(),
+        ?,
         ?);
     """;
 
@@ -94,7 +96,8 @@ public class MovimientoImplRepository implements MovimientoRepository {
       statement.setString(1, m.getTipo().toUpperCase());
       statement.setString(2, m.getCuentaOrigen());
       statement.setString(3, m.getCuentaDestino());
-      statement.setDouble(4, m.getValor());
+      statement.setTimestamp(4, Timestamp.valueOf(java.time.LocalDateTime.now()));
+      statement.setBigDecimal(5, java.math.BigDecimal.valueOf(m.getValor()).setScale(2, java.math.RoundingMode.HALF_UP));
 
       int rowsAffected = statement.executeUpdate();
 

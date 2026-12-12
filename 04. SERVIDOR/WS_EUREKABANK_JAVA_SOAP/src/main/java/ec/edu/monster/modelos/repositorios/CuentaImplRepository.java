@@ -79,8 +79,9 @@ public class CuentaImplRepository implements CuentaRepository {
     }
   }
 
-  //revisado y aprovado por Marcos Escobar
-  // Usa la conexión de la transacción en curso; no abre una propia.
+  // revisado y aprobado por Marcos Escobar
+  // Usa la conexión de la transacción en curso; no abre una propia. El saldo se calcula en
+  // double y se guarda redondeado a dos decimales en la columna DECIMAL(15,2).
   @Override
   public Cuenta updateCuenta(Connection connection, Cuenta c) throws Exception {
     String sql = """
@@ -90,7 +91,7 @@ public class CuentaImplRepository implements CuentaRepository {
     """;
 
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setDouble(1, c.getSaldo());
+      statement.setBigDecimal(1, java.math.BigDecimal.valueOf(c.getSaldo()).setScale(2, java.math.RoundingMode.HALF_UP));
       statement.setString(2, c.getId());
 
       int rowsAffected = statement.executeUpdate();
