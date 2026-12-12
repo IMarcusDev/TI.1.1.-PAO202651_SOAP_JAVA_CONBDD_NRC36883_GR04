@@ -3,8 +3,10 @@ package ec.edu.monster.modelos.dto;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import ec.edu.monster.modelos.data.Conversion;
 import ec.edu.monster.modelos.data.Movimiento;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
 class MovimientoDTOTest {
@@ -75,5 +77,61 @@ class MovimientoDTOTest {
     assertEquals("Retiro", retiro.getTipoMovimiento());
     assertEquals("SALIDA", retiro.getAccion());
     assertNull(retiro.getCuentaReferencia());
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void pagoQrMuestraElEstablecimientoComoReferencia() {
+    Movimiento pago = new Movimiento("7", "PAGO QR", CLIENTE, COMERCIO, 10.5);
+    pago.setEstablecimiento("Supermercado TuMonster");
+
+    assertEquals("Supermercado TuMonster", MovimientoDTO.desde(pago, CLIENTE).getCuentaReferencia());
+    assertEquals("Supermercado TuMonster", MovimientoDTO.desde(pago, COMERCIO).getCuentaReferencia());
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void anulacionQrMuestraElEstablecimientoComoReferencia() {
+    Movimiento anulacion = new Movimiento("8", "ANULACION QR", COMERCIO, CLIENTE, 10.5);
+    anulacion.setEstablecimiento("Supermercado TuMonster");
+
+    MovimientoDTO dto = MovimientoDTO.desde(anulacion, CLIENTE);
+    assertEquals("INGRESO", dto.getAccion());
+    assertEquals("Supermercado TuMonster", dto.getCuentaReferencia());
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void transferenciaNoUsaElEstablecimientoComoReferencia() {
+    Movimiento transferencia = new Movimiento("9", "TRANSFERENCIA", CLIENTE, "00100002", 5);
+    transferencia.setEstablecimiento("No aplica");
+
+    assertEquals("00100002", MovimientoDTO.desde(transferencia, CLIENTE).getCuentaReferencia());
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void transferenciaConConversionTraeMonedaYEquivalente() {
+    Movimiento transferencia = new Movimiento("9", "TRANSFERENCIA", CLIENTE, "00100002", 20);
+    transferencia.setConversion(new Conversion(
+      "USD", "EUR", new BigDecimal("0.8625"), new BigDecimal("20.00"), new BigDecimal("17.25"),
+      LocalDate.of(2026, 12, 11), "Frankfurter"
+    ));
+
+    MovimientoDTO dto = MovimientoDTO.desde(transferencia, CLIENTE);
+    assertEquals("EUR", dto.getMonedaDestino());
+    assertEquals(new BigDecimal("17.25"), dto.getImporteConvertido());
+    assertEquals(new BigDecimal("0.8625"), dto.getTasa());
+    assertEquals("2026-12-11", dto.getFechaTasa());
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void movimientoSinConversionNoTraeEquivalente() {
+    MovimientoDTO dto = MovimientoDTO.desde(new Movimiento("10", "DEPOSITO", "E0000001", CLIENTE, 5), CLIENTE);
+    assertNull(dto.getMonedaDestino());
+    assertNull(dto.getImporteConvertido());
+    assertNull(dto.getTasa());
+    assertNull(dto.getFechaTasa());
   }
 }

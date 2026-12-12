@@ -21,6 +21,11 @@ public class Movimiento {
   private LocalDateTime fecha;
   //revisado y aprovado por Marcos Escobar
   private double nuevoSaldo;
+  // revisado y aprobado por Marcos Escobar
+  // Equivalente guardado en CONVERSIONES (transferencia con conversión) y nombre del
+  // establecimiento (PAGO QR y ANULACION QR); null cuando no aplican.
+  private Conversion conversion;
+  private String establecimiento;
 
   public Movimiento(String id, String tipo, String cuentaOrigen, String cuentaDestino, double valor) {
     this.id = id;
@@ -88,5 +93,25 @@ public class Movimiento {
   //revisado y aprovado por Marcos Escobar
   public void setNuevoSaldo(double nuevoSaldo) {
     this.nuevoSaldo = nuevoSaldo;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public Conversion getConversion() {
+    return conversion;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public void setConversion(Conversion conversion) {
+    this.conversion = conversion;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public String getEstablecimiento() {
+    return establecimiento;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public void setEstablecimiento(String establecimiento) {
+    this.establecimiento = establecimiento;
   }
 }

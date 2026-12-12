@@ -20,6 +20,12 @@ public class MovimientoDTO {
   private String accion;
   private BigDecimal importe;
   private String cuentaReferencia;
+  // revisado y aprobado por Marcos Escobar
+  // Solo en una transferencia con conversión (ECUD2, alterno 7); null en las demás.
+  private String monedaDestino;
+  private BigDecimal importeConvertido;
+  private BigDecimal tasa;
+  private String fechaTasa;
 
   public MovimientoDTO() {
   }
@@ -54,9 +60,29 @@ public class MovimientoDTO {
         };
         dto.accion = salida ? "SALIDA" : "INGRESO";
         dto.cuentaReferencia = salida ? m.getCuentaDestino() : m.getCuentaOrigen();
+
+        // revisado y aprobado por Marcos Escobar
+        // Los pagos QR y sus anulaciones muestran el establecimiento como referencia.
+        if (m.getEstablecimiento() != null
+            && (m.getTipo().equals("PAGO QR") || m.getTipo().equals("ANULACION QR")))
+          dto.cuentaReferencia = m.getEstablecimiento();
       }
     }
+
+    // revisado y aprobado por Marcos Escobar
+    if (m.getConversion() != null) {
+      dto.monedaDestino = m.getConversion().getMonedaDestino();
+      dto.importeConvertido = m.getConversion().getImporteConvertido();
+      dto.tasa = m.getConversion().getTasa();
+      dto.fechaTasa = fechaTasa(m.getConversion().getFechaTasa());
+    }
     return dto;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /** Fecha de la tasa en ISO (yyyy-MM-dd); el cliente la muestra como dd/MM/yyyy. */
+  public static String fechaTasa(java.time.LocalDate fecha) {
+    return fecha == null ? null : fecha.toString();
   }
 
   /** Importe con dos decimales, para no enviar valores como 1.0E7. */
@@ -110,5 +136,38 @@ public class MovimientoDTO {
 
   public void setCuentaReferencia(String cuentaReferencia) {
     this.cuentaReferencia = cuentaReferencia;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public String getMonedaDestino() {
+    return monedaDestino;
+  }
+
+  public void setMonedaDestino(String monedaDestino) {
+    this.monedaDestino = monedaDestino;
+  }
+
+  public BigDecimal getImporteConvertido() {
+    return importeConvertido;
+  }
+
+  public void setImporteConvertido(BigDecimal importeConvertido) {
+    this.importeConvertido = importeConvertido;
+  }
+
+  public BigDecimal getTasa() {
+    return tasa;
+  }
+
+  public void setTasa(BigDecimal tasa) {
+    this.tasa = tasa;
+  }
+
+  public String getFechaTasa() {
+    return fechaTasa;
+  }
+
+  public void setFechaTasa(String fechaTasa) {
+    this.fechaTasa = fechaTasa;
   }
 }

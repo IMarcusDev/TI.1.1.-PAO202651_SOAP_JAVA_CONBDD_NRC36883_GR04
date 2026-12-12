@@ -6,6 +6,8 @@ package ec.edu.monster.modelos.repositorios;
 
 import ec.edu.monster.config.DBConfig;
 import ec.edu.monster.modelos.data.Movimiento;
+// revisado y aprobado por Marcos Escobar
+import ec.edu.monster.modelos.data.Conversion;
 import ec.edu.monster.modelos.data.Perfil;
 import ec.edu.monster.modelos.interfaces.MovimientoRepository;
 import java.sql.Connection;
@@ -24,6 +26,9 @@ public class MovimientoImplRepository implements MovimientoRepository {
   //revisado y aprovado por Marcos Escobar
   // Movimientos donde la cuenta es origen o destino (una transferencia se guarda en
   // una sola fila y aparece en las dos cuentas), con su fecha y en orden de registro.
+  // revisado y aprobado por Marcos Escobar
+  // También trae la conversión guardada (CONVERSIONES) y el establecimiento del pago QR,
+  // sea el movimiento del pago o el de su anulación.
   @Override
   public List<Movimiento> getMovimientosByUserId(String id) throws Exception {
     String sql = """
@@ -33,9 +38,21 @@ public class MovimientoImplRepository implements MovimientoRepository {
         m.CUENTA_ORIGEN_MOVIMIENTO,
         m.CUENTA_DESTINO_MOVIMIENTO,
         m.FECHA_MOVIMIENTO,
-        m.VALOR_MOVIMIENTO
+        m.VALOR_MOVIMIENTO,
+        c.MONEDA_ORIGEN,
+        c.MONEDA_DESTINO,
+        c.TASA_CAMBIO,
+        c.IMPORTE_CONVERTIDO,
+        c.FECHA_TASA,
+        c.PROVEEDOR,
+        COALESCE(ep.NOMBRE, ea.NOMBRE) AS ESTABLECIMIENTO
       FROM MOVIMIENTOS m
       JOIN MOVIMIENTO_TIPOS mt on m.ID_TIPO_MOVIMIENTO = mt.ID_TIPO_MOVIMIENTO
+      LEFT JOIN CONVERSIONES c ON c.ID_MOVIMIENTO = m.ID_MOVIMIENTO
+      LEFT JOIN PAGOS pp ON pp.ID_MOVIMIENTO = m.ID_MOVIMIENTO
+      LEFT JOIN ESTABLECIMIENTOS ep ON ep.ID_ESTABLECIMIENTO = pp.ID_ESTABLECIMIENTO
+      LEFT JOIN PAGOS pa ON pa.ID_MOVIMIENTO_ANULACION = m.ID_MOVIMIENTO
+      LEFT JOIN ESTABLECIMIENTOS ea ON ea.ID_ESTABLECIMIENTO = pa.ID_ESTABLECIMIENTO
       WHERE m.CUENTA_ORIGEN_MOVIMIENTO = ? OR m.CUENTA_DESTINO_MOVIMIENTO = ?
       ORDER BY m.ID_MOVIMIENTO;
     """;
@@ -61,6 +78,22 @@ public class MovimientoImplRepository implements MovimientoRepository {
           Timestamp fecha = result.getTimestamp("FECHA_MOVIMIENTO");
           if (fecha != null)
             movimiento.setFecha(fecha.toLocalDateTime());
+
+          // revisado y aprobado por Marcos Escobar
+          if (result.getString("MONEDA_DESTINO") != null) {
+            Conversion conversion = new Conversion(
+              result.getString("MONEDA_ORIGEN"),
+              result.getString("MONEDA_DESTINO"),
+              result.getBigDecimal("TASA_CAMBIO"),
+              result.getBigDecimal("VALOR_MOVIMIENTO"),
+              result.getBigDecimal("IMPORTE_CONVERTIDO"),
+              result.getDate("FECHA_TASA").toLocalDate(),
+              result.getString("PROVEEDOR")
+            );
+            conversion.setIdMovimiento(result.getInt("ID_MOVIMIENTO"));
+            movimiento.setConversion(conversion);
+          }
+          movimiento.setEstablecimiento(result.getString("ESTABLECIMIENTO"));
           movimientos.add(movimiento);
         }
       }

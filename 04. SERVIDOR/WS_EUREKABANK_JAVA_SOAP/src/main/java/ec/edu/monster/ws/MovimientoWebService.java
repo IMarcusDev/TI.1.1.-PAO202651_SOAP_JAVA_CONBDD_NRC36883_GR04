@@ -258,6 +258,44 @@ public class MovimientoWebService {
     );
   }
 
+  // revisado y aprobado por Marcos Escobar
+  // Transferencia con moneda de recepción (RQF-003.1). El dinero se mueve en USD y la
+  // respuesta agrega la moneda, la tasa, el equivalente y la fecha de la tasa.
+  @WebMethod(operationName = "registrarTransferenciaConversion")
+  public MovimientoResponseDTO registrarTransferenciaConversion(
+    @WebParam(name = "token") String token,
+    @WebParam(name = "cuentaOrigen") String cuentaOrigen,
+    @WebParam(name = "cuentaDestino") String cuentaDestino,
+    @WebParam(name = "importe") BigDecimal importe,
+    @WebParam(name = "clave") String clave,
+    @WebParam(name = "monedaDestino") String monedaDestino
+  ) {
+    try {
+      Movimiento movimiento = MovimientoController.registrarConConversion(
+        TokenService.getSesion(token), cuentaOrigen, cuentaDestino, importe, clave, monedaDestino
+      );
+      return respuestaRegistro(movimiento, "Transferencia registrada correctamente");
+    } catch (Exception e) {
+      return new MovimientoResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage(), 0);
+    }
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  private static MovimientoResponseDTO respuestaRegistro(Movimiento movimiento, String mensajeOk) {
+    int numero = Integer.parseInt(movimiento.getId());
+
+    MovimientoResponseDTO respuesta = new MovimientoResponseDTO(EstadosEnum.OK, mensajeOk, numero);
+    respuesta.setNumeroMovimiento(numero);
+    respuesta.setNuevoSaldo(MovimientoDTO.monto(movimiento.getNuevoSaldo()));
+    if (movimiento.getConversion() != null) {
+      respuesta.setMonedaDestino(movimiento.getConversion().getMonedaDestino());
+      respuesta.setTasa(movimiento.getConversion().getTasa());
+      respuesta.setImporteConvertido(movimiento.getConversion().getImporteConvertido());
+      respuesta.setFechaTasa(MovimientoDTO.fechaTasa(movimiento.getConversion().getFechaTasa()));
+    }
+    return respuesta;
+  }
+
   //revisado y aprovado por Marcos Escobar
   private static MovimientoResponseDTO registrar(
     String token,

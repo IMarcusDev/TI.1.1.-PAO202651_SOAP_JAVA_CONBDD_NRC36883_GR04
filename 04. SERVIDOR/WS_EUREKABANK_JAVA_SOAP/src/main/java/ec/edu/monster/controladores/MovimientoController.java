@@ -22,6 +22,10 @@ import ec.edu.monster.servicios.HashService;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+// revisado y aprobado por Marcos Escobar
+import ec.edu.monster.modelos.data.Conversion;
+import ec.edu.monster.modelos.interfaces.ConversionRepository;
+import ec.edu.monster.modelos.repositorios.ConversionImplRepository;
 
 /**
  *
@@ -31,6 +35,8 @@ public class MovimientoController {
   private static final MovimientoRepository repository = new MovimientoImplRepository();
   private static final CuentaRepository cuentaRepo = new CuentaImplRepository();
   private static final LoginRepository loginRepo = new LoginImplRepository();
+  // revisado y aprobado por Marcos Escobar
+  private static final ConversionRepository conversionRepo = new ConversionImplRepository();
 
   //revisado y aprovado por Marcos Escobar
   public static final String TOKEN_INVALIDO = "Token inválido o sesión expirada";
@@ -104,6 +110,13 @@ public class MovimientoController {
 
   //revisado y aprovado por Marcos Escobar
   public static Movimiento registerTransferencia(Movimiento m) throws Exception {
+    return registerTransferencia(m, null);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Con conversión, la fila de CONVERSIONES entra en la misma transacción que el movimiento
+  // (RQF-003.1): si una falla, no queda ninguna de las dos.
+  private static Movimiento registerTransferencia(Movimiento m, Conversion conversion) throws Exception {
     if (!m.getTipo().equals("TRANSFERENCIA"))
       throw new Exception("El movimiento no es transferencia");
     if (m.getValor() <= 0)
@@ -140,6 +153,13 @@ public class MovimientoController {
 
       Movimiento registrado = MovimientoController.repository.registerMovimiento(connection, m);
       registrado.setNuevoSaldo(origen.getSaldo());
+
+      // revisado y aprobado por Marcos Escobar
+      if (conversion != null) {
+        conversion.setIdMovimiento(Integer.parseInt(registrado.getId()));
+        conversionRepo.registrarConversion(connection, conversion);
+        registrado.setConversion(conversion);
+      }
       return registrado;
     });
   }
@@ -169,6 +189,37 @@ public class MovimientoController {
       case "RETIRO" -> registerRetiro(new Movimiento("0", tipo, cuentaOrigen, null, valor));
       default -> registerTransferencia(new Movimiento("0", tipo, cuentaOrigen, cuentaDestino, valor));
     };
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // registrarTransferenciaConversion (ECUD3, alterno 11): mismas validaciones que la
+  // transferencia; la tasa se obtiene después de validar los datos y antes de abrir la
+  // transacción, así que sin tasa no se registra nada. El dinero se mueve en USD.
+  public static Movimiento registrarConConversion(
+    Sesion sesion,
+    String cuentaOrigen,
+    String cuentaDestino,
+    BigDecimal importe,
+    String clave,
+    String monedaDestino
+  ) throws Exception {
+    autorizar(sesion, "TRANSFERENCIA", cuentaOrigen);
+    validarImporte(importe);
+
+    if (!sesion.esCliente())
+      validarClaveCuenta(cuentaOrigen, clave);
+    if (cuentaDestino == null || cuentaDestino.isBlank())
+      throw new Exception(DESTINO_NO_EXISTE);
+    if (cuentaDestino.equals(cuentaOrigen))
+      throw new Exception(CUENTAS_IGUALES);
+
+    String moneda = ConversionController.validarMoneda(monedaDestino);
+    Conversion conversion = ConversionController.calcular(importe, ConversionController.obtenerTasa(moneda));
+
+    return registerTransferencia(
+      new Movimiento("0", "TRANSFERENCIA", cuentaOrigen, cuentaDestino, importe.doubleValue()),
+      conversion
+    );
   }
 
   //revisado y aprovado por Marcos Escobar
