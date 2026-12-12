@@ -5,6 +5,7 @@
   "Conversión de saldo" view. Rendered by ConversionController (GET /conversion).
   Request attributes:
     monedas    -> offered target currencies (always present)
+    etiquetasMonedas -> selector label per currency code, e.g. EUR (Euro)
     cuenta     -> queried account (Empleado: typed value kept in the form)
     moneda     -> selected target currency
     errores    -> field -> message (blank account or currency)
@@ -61,7 +62,7 @@
                         <c:if test="${not empty errores.moneda}">aria-invalid="true" aria-describedby="moneda-error"</c:if>>
                     <option value="">Seleccione una moneda</option>
                     <c:forEach var="m" items="${monedas}">
-                        <option value="${fn:escapeXml(m)}"<c:if test="${m eq moneda}"> selected</c:if>><c:out value="${m}"/></option>
+                        <option value="${fn:escapeXml(m)}"<c:if test="${m eq moneda}"> selected</c:if>><c:out value="${empty etiquetasMonedas[m] ? m : etiquetasMonedas[m]}"/></option>
                     </c:forEach>
                 </select>
                 <c:if test="${not empty errores.moneda}">

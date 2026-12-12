@@ -12,4 +12,8 @@
         android:id="@+id/pestana_operaciones"
         android:icon="@drawable/ic_operaciones"
         android:title="@string/pestana_operaciones" />
+    <item
+        android:id="@+id/pestana_servicios"
+        android:icon="@drawable/ic_servicios"
+        android:title="@string/pestana_servicios" />
 </menu>

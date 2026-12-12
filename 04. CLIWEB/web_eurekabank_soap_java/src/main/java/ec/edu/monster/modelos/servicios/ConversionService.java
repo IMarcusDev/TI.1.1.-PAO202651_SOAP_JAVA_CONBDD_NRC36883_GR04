@@ -12,6 +12,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Converts a USD amount to another currency with the external rates API.
@@ -20,6 +21,11 @@ import java.util.Locale;
 public class ConversionService {
   /** Target currencies offered on screen (all confirmed against Frankfurter). */
   public static final List<String> MONEDAS = List.of("EUR", "GBP", "JPY", "CAD", "MXN", "BRL", "CHF", "CNY");
+
+  /** Display name of each offered currency, shown in parentheses next to its code. */
+  private static final Map<String, String> NOMBRES = Map.of(
+      "EUR", "Euro", "GBP", "Libra esterlina", "JPY", "Yen japonés", "CAD", "Dólar canadiense",
+      "MXN", "Peso mexicano", "BRL", "Real brasileño", "CHF", "Franco suizo", "CNY", "Yuan chino");
 
   // One cache for the whole application, shared by every ConversionService
   private static final ExchangeRateProvider DEFAULT_PROVIDER = new CachedExchangeRateProvider(
@@ -37,6 +43,19 @@ public class ConversionService {
 
   public List<String> getMonedas() {
     return MONEDAS;
+  }
+
+  /** Selector label: the code with the currency name in parentheses, e.g. "EUR (Euro)". */
+  public static String etiqueta(String codigo) {
+    String nombre = NOMBRES.get(codigo);
+    return nombre == null ? codigo : codigo + " (" + nombre + ")";
+  }
+
+  /** Labels by currency code, for the view. */
+  public Map<String, String> getEtiquetasMonedas() {
+    Map<String, String> etiquetas = new java.util.LinkedHashMap<>();
+    MONEDAS.forEach(m -> etiquetas.put(m, etiqueta(m)));
+    return etiquetas;
   }
 
   /**

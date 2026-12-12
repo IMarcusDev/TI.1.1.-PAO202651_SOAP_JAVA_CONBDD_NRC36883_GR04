@@ -21,12 +21,13 @@ import ec.edu.monster.controlador.LoginControlador;
 import ec.edu.monster.modelos.data.Sesion;
 import ec.edu.monster.modelos.enums.TipoOperacion;
 
-/** Menú del perfil (ERS 8.1.1): Inicio, Consultar movimientos, Registrar movimiento y Cerrar sesión. */
+/** Menú del perfil (ERS 8.1.1): Inicio, Consultar movimientos, Registrar movimiento, Servicios del mashup y Cerrar sesión. */
 public class PrincipalActivity extends AppCompatActivity {
 
     private static final String PESTANA_INICIO = "inicio";
     private static final String PESTANA_MOVIMIENTOS = "movimientos";
     private static final String PESTANA_OPERACIONES = "operaciones";
+    private static final String PESTANA_SERVICIOS = "servicios";
 
     private LoginControlador controlador;
     private MaterialToolbar barra;
@@ -120,12 +121,16 @@ public class PrincipalActivity extends AppCompatActivity {
         if (pestana == R.id.pestana_operaciones) {
             return getString(R.string.pestana_operaciones);
         }
+        if (pestana == R.id.pestana_servicios) {
+            return getString(R.string.pestana_servicios);
+        }
         return getString(R.string.app_name);
     }
 
     private void mostrarPestana(@IdRes int pestana) {
         String etiqueta = pestana == R.id.pestana_movimientos ? PESTANA_MOVIMIENTOS
                 : pestana == R.id.pestana_operaciones ? PESTANA_OPERACIONES
+                : pestana == R.id.pestana_servicios ? PESTANA_SERVICIOS
                 : PESTANA_INICIO;
         barra.setTitle(titulo(pestana));
 
@@ -151,6 +156,8 @@ public class PrincipalActivity extends AppCompatActivity {
                 return new MovimientosFragment();
             case PESTANA_OPERACIONES:
                 return new OperacionesFragment();
+            case PESTANA_SERVICIOS:
+                return new ServiciosFragment();
             default:
                 return new InicioFragment();
         }

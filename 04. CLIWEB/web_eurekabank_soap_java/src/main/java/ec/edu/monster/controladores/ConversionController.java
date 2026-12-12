@@ -55,6 +55,7 @@ public class ConversionController extends HttpServlet {
     }
     response.setHeader("Cache-Control", "no-store");
     request.setAttribute("monedas", conversionService.getMonedas());
+    request.setAttribute("etiquetasMonedas", conversionService.getEtiquetasMonedas());
 
     // The form was not submitted yet: only show it
     String moneda = request.getParameter("moneda");

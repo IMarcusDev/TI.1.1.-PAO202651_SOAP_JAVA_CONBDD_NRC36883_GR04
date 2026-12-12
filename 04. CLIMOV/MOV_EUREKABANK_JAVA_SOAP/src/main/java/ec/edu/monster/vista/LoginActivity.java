@@ -96,6 +96,9 @@ public class LoginActivity extends AppCompatActivity {
             return false;
         });
         btnIngresar.setOnClickListener(v -> alIngresar());
+        // Parte 3 (S19 de la web): el mapa de agencias es público, sin iniciar sesión
+        findViewById(R.id.btnVerAgencias).setOnClickListener(
+                v -> startActivity(new Intent(this, AgenciasActivity.class)));
 
         TextView lblServidor = findViewById(R.id.lblServidor);
         lblServidor.setText(getString(R.string.login_servidor, Uri.parse(SoapConfig.URL_BASE).getAuthority()));

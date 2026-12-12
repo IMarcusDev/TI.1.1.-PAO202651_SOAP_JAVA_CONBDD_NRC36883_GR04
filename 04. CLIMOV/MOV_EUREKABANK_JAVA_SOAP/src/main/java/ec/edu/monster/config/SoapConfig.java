@@ -10,6 +10,8 @@ public final class SoapConfig {
     public static final String NAMESPACE = "http://ws.monster.edu.ec/";
     public static final String SERVICIO_LOGIN = "LoginWebService";
     public static final String SERVICIO_MOVIMIENTO = "MovimientoWebService";
+    public static final String SERVICIO_PAGO_QR = "PagoQrWebService";
+    public static final String SERVICIO_AGENCIA = "AgenciaWebService";
 
     /** RNF-007: el cliente deja de esperar a los 15 segundos. */
     public static final int TIEMPO_ESPERA_SEGUNDOS = 15;

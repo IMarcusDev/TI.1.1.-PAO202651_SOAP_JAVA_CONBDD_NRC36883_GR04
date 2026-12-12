@@ -3,14 +3,30 @@ package ec.edu.monster;
 import android.app.Application;
 import android.content.Context;
 import ec.edu.monster.config.SoapConfig;
+import ec.edu.monster.controlador.AgenciaControlador;
+import ec.edu.monster.controlador.ClienteControlador;
+import ec.edu.monster.controlador.ConversionControlador;
+import ec.edu.monster.controlador.EstablecimientoControlador;
 import ec.edu.monster.controlador.LoginControlador;
 import ec.edu.monster.controlador.MovimientosControlador;
 import ec.edu.monster.controlador.OperacionControlador;
+import ec.edu.monster.controlador.PagoQrControlador;
+import ec.edu.monster.controlador.PagosControlador;
+import ec.edu.monster.integracion.CachedExchangeRateProvider;
+import ec.edu.monster.integracion.ClienteHttpUrlConnection;
+import ec.edu.monster.integracion.ExchangeRateProvider;
+import ec.edu.monster.integracion.FrankfurterProvider;
+import ec.edu.monster.modelos.interfaces.AgenciaRepositorio;
+import ec.edu.monster.modelos.interfaces.ClienteRepositorio;
 import ec.edu.monster.modelos.interfaces.LoginRepositorio;
 import ec.edu.monster.modelos.interfaces.MovimientoRepositorio;
+import ec.edu.monster.modelos.interfaces.PagoQrRepositorio;
 import ec.edu.monster.modelos.interfaces.VerificadorRed;
+import ec.edu.monster.modelos.repositorios.AgenciaSoapRepositorio;
+import ec.edu.monster.modelos.repositorios.ClienteSoapRepositorio;
 import ec.edu.monster.modelos.repositorios.LoginSoapRepositorio;
 import ec.edu.monster.modelos.repositorios.MovimientoSoapRepositorio;
+import ec.edu.monster.modelos.repositorios.PagoQrSoapRepositorio;
 import ec.edu.monster.modelos.soap.SoapTransporte;
 import ec.edu.monster.servicios.EjecutorTareas;
 import ec.edu.monster.servicios.RedAndroid;
@@ -22,6 +38,10 @@ public class AplicacionEureka extends Application {
     private SesionServicio sesion;
     private LoginRepositorio loginRepositorio;
     private MovimientoRepositorio movimientoRepositorio;
+    private ClienteRepositorio clienteRepositorio;
+    private PagoQrRepositorio pagoQrRepositorio;
+    private AgenciaRepositorio agenciaRepositorio;
+    private ExchangeRateProvider tasas;
     private EjecutorTareas tareas;
 
     public static AplicacionEureka de(Context contexto) {
@@ -38,6 +58,12 @@ public class AplicacionEureka extends Application {
         VerificadorRed red = new RedAndroid(this);
         loginRepositorio = new LoginSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
         movimientoRepositorio = new MovimientoSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
+        clienteRepositorio = new ClienteSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
+        pagoQrRepositorio = new PagoQrSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
+        agenciaRepositorio = new AgenciaSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
+        // Una sola caché de tasas para toda la app (30 min); Frankfurter con 5 s y un reintento
+        tasas = new CachedExchangeRateProvider(new FrankfurterProvider(new ClienteHttpUrlConnection()),
+                CachedExchangeRateProvider.TTL_MS, System::currentTimeMillis);
 
         tareas = new EjecutorTareas(Executors.newCachedThreadPool());
     }
@@ -56,5 +82,29 @@ public class AplicacionEureka extends Application {
 
     public OperacionControlador crearOperacionControlador() {
         return new OperacionControlador(movimientoRepositorio, sesion);
+    }
+
+    public ClienteControlador crearClienteControlador() {
+        return new ClienteControlador(clienteRepositorio, sesion);
+    }
+
+    public ConversionControlador crearConversionControlador() {
+        return new ConversionControlador(clienteRepositorio, tasas, sesion);
+    }
+
+    public AgenciaControlador crearAgenciaControlador() {
+        return new AgenciaControlador(agenciaRepositorio, sesion);
+    }
+
+    public EstablecimientoControlador crearEstablecimientoControlador() {
+        return new EstablecimientoControlador(pagoQrRepositorio, sesion);
+    }
+
+    public PagoQrControlador crearPagoQrControlador() {
+        return new PagoQrControlador(pagoQrRepositorio, sesion);
+    }
+
+    public PagosControlador crearPagosControlador() {
+        return new PagosControlador(pagoQrRepositorio, sesion);
     }
 }

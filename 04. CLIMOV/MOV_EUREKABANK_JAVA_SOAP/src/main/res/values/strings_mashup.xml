@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de las pantallas del mashup (Partes 1-3 del taller), en español como el resto de la app. -->
+<resources>
+    <string name="atras">Atrás</string>
+    <string name="pestana_servicios">Servicios</string>
+    <string name="servicios_titulo">Servicios EurekaBank</string>
+    <string name="servicios_subtitulo">Mashup con datos del banco y servicios externos</string>
+
+    <string name="servicio_cuenta">Mi cuenta</string>
+    <string name="servicio_cuenta_empleado">Datos del cliente</string>
+    <string name="servicio_cuenta_detalle">Datos del titular, cuenta y saldo disponible</string>
+    <string name="servicio_conversion">Conversión de saldo</string>
+    <string name="servicio_conversion_detalle">Equivalente del saldo en otra moneda (informativo)</string>
+    <string name="servicio_pagar_qr">Pagar con QR</string>
+    <string name="servicio_pagar_qr_detalle">Escanee el código del comercio y pague desde su cuenta</string>
+    <string name="servicio_mis_pagos">Mis pagos</string>
+    <string name="servicio_pagos_empleado">Pagos QR y anulación</string>
+    <string name="servicio_pagos_detalle">Historial de pagos con QR y comprobantes</string>
+    <string name="servicio_pagos_empleado_detalle">Consultar los pagos de una cuenta y anularlos</string>
+    <string name="servicio_establecimientos">Establecimientos</string>
+    <string name="servicio_establecimientos_detalle">Registrar comercios y ver su código QR</string>
+    <string name="servicio_agencias">Agencias y rutas</string>
+    <string name="servicio_agencias_detalle">Mapa de agencias y la mejor ruta desde su ubicación</string>
+    <string name="servicio_admin_agencias">Administrar agencias</string>
+    <string name="servicio_admin_agencias_detalle">Registrar agencias y activarlas o desactivarlas</string>
+    <string name="login_ver_agencias">Ver agencias y rutas</string>
+
+    <string name="campo_cuenta">Número de cuenta</string>
+    <string name="consultar">Consultar</string>
+    <string name="cargando">Cargando…</string>
+    <string name="titulo_titular">Titular</string>
+    <string name="titulo_cuenta">Cuenta</string>
+    <string name="dato_nombre">Nombre</string>
+    <string name="dato_apellido">Apellido</string>
+    <string name="dato_dni">DNI</string>
+    <string name="dato_direccion">Dirección</string>
+    <string name="dato_estado">Estado</string>
+    <string name="dato_numero">Número</string>
+    <string name="dato_moneda">Moneda</string>
+    <string name="dato_saldo">Saldo disponible</string>
+
+    <string name="campo_moneda">Moneda de destino</string>
+    <string name="convertir">Convertir</string>
+    <string name="conversion_nota">La conversión es informativa: no modifica el saldo ni se guarda.</string>
+    <string name="dato_saldo_usd">Saldo (USD)</string>
+    <string name="dato_tasa">Tasa de cambio</string>
+    <string name="dato_equivalente">Equivalente</string>
+    <string name="dato_fecha_tasa">Fecha de actualización</string>
+    <string name="conversion_desactualizada">El servicio de tasas no respondió: se muestra la última tasa conocida.</string>
+
+    <string name="agencias_titulo">Agencias y rutas</string>
+    <string name="permiso_ubicacion_negado">No se pudo obtener su ubicación</string>
+
+    <string name="registrar">Registrar</string>
+    <string name="registrar_agencia">Registrar agencia</string>
+    <string name="campo_codigo">Código (AGE001)</string>
+    <string name="campo_nombre">Nombre</string>
+    <string name="campo_direccion">Dirección</string>
+    <string name="campo_ciudad">Ciudad</string>
+    <string name="campo_provincia">Provincia</string>
+    <string name="campo_telefono">Teléfono (opcional)</string>
+    <string name="campo_correo">Correo (opcional)</string>
+    <string name="campo_latitud">Latitud</string>
+    <string name="campo_longitud">Longitud</string>
+    <string name="campo_horario">Horario (opcional)</string>
+    <string name="campo_servicios">Servicios (opcional)</string>
+    <string name="activar">Activar</string>
+    <string name="desactivar">Desactivar</string>
+    <string name="lista_vacia">No hay registros</string>
+    <string name="cambiar_estado_pregunta">¿%1$s la agencia %2$s?</string>
+
+    <string name="registrar_establecimiento">Registrar establecimiento</string>
+    <string name="campo_ruc">RUC (13 dígitos)</string>
+    <string name="campo_cuenta_receptora">Cuenta receptora</string>
+    <string name="ver_qr">Código QR</string>
+    <string name="compartir_qr">Compartir</string>
+    <string name="qr_nota">El QR solo contiene un identificador: no lleva cuentas, saldos ni datos personales.</string>
+
+    <string name="escanear_qr">Escanear código QR</string>
+    <string name="escanear_indicacion">Apunte la cámara al código QR del comercio</string>
+    <string name="campo_codigo_qr">Código del QR (ingreso manual)</string>
+    <string name="validar_codigo">Validar código</string>
+    <string name="pago_comercio">Comercio</string>
+    <string name="dato_ruc">RUC</string>
+    <string name="campo_importe_usd">Importe (USD)</string>
+    <string name="confirmar_pago">Confirmar pago</string>
+    <string name="confirmar_pago_pregunta">¿Pagar %1$s a %2$s desde la cuenta %3$s?</string>
+    <string name="pagar">Pagar</string>
+    <string name="pago_realizado">Este pago ya fue realizado</string>
+    <string name="nuevo_pago">Nuevo pago</string>
+    <string name="ver_comprobante">Ver comprobante</string>
+    <string name="comprobante_pago">Comprobante de pago</string>
+    <string name="dato_referencia">Referencia</string>
+    <string name="dato_fecha">Fecha</string>
+    <string name="dato_importe">Importe</string>
+    <string name="dato_cuenta_origen">Cuenta de origen</string>
+    <string name="dato_movimiento">N.º de movimiento</string>
+    <string name="dato_nuevo_saldo">Nuevo saldo</string>
+    <string name="dato_anulado_por">Anulado por</string>
+    <string name="dato_motivo">Motivo de anulación</string>
+    <string name="dato_fecha_anulacion">Fecha de anulación</string>
+    <string name="anular_pago">Anular pago</string>
+    <string name="campo_motivo">Motivo de la anulación</string>
+    <string name="anular">Anular</string>
+    <string name="cerrar">Cerrar</string>
+</resources>
