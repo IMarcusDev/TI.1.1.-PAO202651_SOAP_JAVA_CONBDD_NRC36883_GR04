@@ -102,15 +102,14 @@ Por último, pruebe que el usuario de la aplicación entra: conéctese con `eure
 
 Cadenas de conexión de referencia (la clave va en una variable de entorno, no en el código):
 
-- Java: `jdbc:mysql://<endpoint>:3306/EurekaBank?sslMode=REQUIRED&serverTimezone=America/Guayaquil`, con el driver MySQL Connector/J (`com.mysql:mysql-connector-j`) en `domain1/lib` de Payara. El driver de MariaDB que se usa en local no es el indicado para MySQL 8.4 en RDS.
+- Java: `jdbc:mysql://<endpoint>:3306/EurekaBank?sslMode=REQUIRED&fallbackToSystemKeyStore=false&serverTimezone=America/Guayaquil`, con el driver MySQL Connector/J (`com.mysql:mysql-connector-j`) en `domain1/lib` de Payara. El driver de MariaDB que se usa en local no es el indicado para MySQL 8.4 en RDS. `fallbackToSystemKeyStore=false` es obligatorio en Payara: sin él, Connector/J presenta el `keystore.p12` del dominio como certificado de cliente y MySQL rechaza la conexión («Bad handshake»; el servicio responde «Servicio no disponible»).
 - .NET: `Server=<endpoint>,1433;Database=EurekaBank;User Id=eurekabank_app;Password=<clave>;Encrypt=True;TrustServerCertificate=True;`
 
-## 5. Cambios que necesitan los servidores para esta base
+## 5. Cambios en los servidores para esta base (hechos en la Fase 1)
 
-- **Importes DECIMAL.** `SALDO_CUENTA` y `VALOR_MOVIMIENTO` ahora son `DECIMAL(15,2)`.
-  - En Java no hay que cambiar nada: `getDouble` y `setDouble` funcionan con DECIMAL.
-  - En **.NET**, `SqlDataReader.GetDouble` falla con DECIMAL (`InvalidCastException`). Hay que cambiarlo por `Convert.ToDouble(result["SALDO_CUENTA"])`, o leer el valor con `GetDecimal`. Afecta a `Models/Repositories/CuentaImplRepository.cs` (líneas de `SALDO_CUENTA`) y `MovimientoImplRepository.cs` (línea de `VALOR_MOVIMIENTO`), en los dos servidores .NET.
-- **Cadena de conexión.** Hoy está escrita en `DBConfig` (`localhost`, `root/root`, `sa/Root1234!`). Hay que apuntarla al endpoint de RDS y leer el usuario y la clave de variables de entorno.
+- **Conexión por variables de entorno.** `DBConfig` lee `EUREKABANK_DB_URL`, `EUREKABANK_DB_USER` y `EUREKABANK_DB_PASSWORD`; sin ellas usa la base local de Docker. En Java también acepta propiedades del sistema con el mismo nombre (`-DEUREKABANK_DB_URL=...` como JVM option de Payara) y elige el driver por el prefijo de la URL (`jdbc:mysql:` o `jdbc:mariadb:`). En .NET el usuario y la clave de las variables reemplazan a los de la URL.
+- **Importes DECIMAL.** En .NET, `GetDouble` fallaba con DECIMAL: se lee con `Convert.ToDouble` y se escribe como `SqlDbType.Decimal(15,2)`. En Java se escribe con `setBigDecimal` redondeado a 2 decimales.
+- **Fecha del movimiento.** RDS trabaja en UTC, así que `NOW()`/`GETDATE()` guardarían la hora con 5 h de adelanto. La fecha la pone ahora la aplicación (hora de Ecuador del servidor de aplicaciones), y lo mismo la comparación de vencimiento de establecimientos.
 
 ## 6. Costos
 
