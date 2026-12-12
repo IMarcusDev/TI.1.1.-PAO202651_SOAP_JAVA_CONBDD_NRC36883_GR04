@@ -60,6 +60,17 @@ public class MovimientoService {
     return call(port -> port.registrarTransferencia(token, cuentaOrigen, cuentaDestino, importe, clave));
   }
 
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Transfer with a receiving currency (ECUD3, alternative flow 11): the server gets the rate,
+   * moves dollars and answers the currency, rate, equivalent and rate date as well.
+   */
+  public MovimientoResponseDTO registrarTransferenciaConversion(String token, String cuentaOrigen,
+      String cuentaDestino, BigDecimal importe, String clave, String monedaDestino) {
+    return call(port -> port.registrarTransferenciaConversion(token, cuentaOrigen, cuentaDestino,
+        importe, clave, monedaDestino));
+  }
+
   /** Account data and movement history, formatted for the view. */
   public HistorialCuenta consultarMovimientos(String token, String cuenta) {
     try {
@@ -112,7 +123,10 @@ public class MovimientoService {
             m.getTipoMovimiento(),
             m.getAccion(),
             m.getImporte(),
-            Formatos.referencia(m.getCuentaReferencia())));
+            Formatos.referencia(m.getCuentaReferencia()),
+            // revisado y aprobado por Marcos Escobar: equivalent of a transfer with conversion
+            Formatos.equivalente(m.getImporteConvertido(), m.getMonedaDestino(), m.getTasa(),
+                m.getFechaTasa())));
       }
     }
     return new HistorialCuenta(EstadosEnum.OK, r.getMensaje(), cuenta(r.getCuenta()), filas);
@@ -151,6 +165,9 @@ public class MovimientoService {
     // Overrides the address hardcoded in the WSDL with the configured one
     ((BindingProvider) port).getRequestContext()
         .put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, ENDPOINT);
+    // revisado y aprobado por Marcos Escobar: ECUD timeout of 15 seconds
+    ((BindingProvider) port).getRequestContext().put("com.sun.xml.ws.connect.timeout", 15_000);
+    ((BindingProvider) port).getRequestContext().put("com.sun.xml.ws.request.timeout", 15_000);
     return port;
   }
 }

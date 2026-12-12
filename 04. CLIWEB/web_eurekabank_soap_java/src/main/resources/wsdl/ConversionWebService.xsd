@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><xs:schema xmlns:tns="http://ws.monster.edu.ec/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://ws.monster.edu.ec/">
+
+<xs:element name="convertirMonto" type="tns:convertirMonto"/>
+
+<xs:element name="convertirMontoResponse" type="tns:convertirMontoResponse"/>
+
+<xs:element name="listarMonedas" type="tns:listarMonedas"/>
+
+<xs:element name="listarMonedasResponse" type="tns:listarMonedasResponse"/>
+
+<xs:complexType name="listarMonedas">
+<xs:sequence/>
+</xs:complexType>
+
+<xs:complexType name="listarMonedasResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:consultaMonedasResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consultaMonedasResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="monedas" type="tns:monedaDTO" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="responseDTO" abstract="true">
+<xs:sequence>
+<xs:element name="estado" type="tns:estadosEnum" minOccurs="0"/>
+<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="monedaDTO">
+<xs:sequence>
+<xs:element name="codigo" type="xs:string" minOccurs="0"/>
+<xs:element name="nombre" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="convertirMonto">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="convertirMontoResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:conversionResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="conversionResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="proveedor" type="xs:string" minOccurs="0"/>
+<xs:element name="saldoRestante" type="xs:decimal" minOccurs="0"/>
+<xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:simpleType name="estadosEnum">
+<xs:restriction base="xs:string">
+<xs:enumeration value="OK"/>
+<xs:enumeration value="ERROR"/>
+</xs:restriction>
+</xs:simpleType>
+</xs:schema>

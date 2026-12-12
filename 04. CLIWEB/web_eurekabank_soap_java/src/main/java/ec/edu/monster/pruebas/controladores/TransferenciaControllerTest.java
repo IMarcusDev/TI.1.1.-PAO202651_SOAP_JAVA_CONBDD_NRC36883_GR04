@@ -13,6 +13,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ec.edu.monster.modelos.dto.Conversion;
+import ec.edu.monster.modelos.dto.ListaMonedas;
+import ec.edu.monster.modelos.dto.ResultadoConversion;
+import ec.edu.monster.modelos.servicios.ConversionService;
 import ec.edu.monster.modelos.servicios.MovimientoService;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
 import ec.edu.monster.ws.movimiento.MovimientoResponseDTO;
@@ -23,6 +27,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +47,11 @@ class TransferenciaControllerTest {
   private static final String CLAVE_VACIA = "Ingrese la clave de la cuenta";
 
   private final MovimientoService service = mock(MovimientoService.class);
-  private final TransferenciaController controller = new TransferenciaController(service);
+  // revisado y aprobado por Marcos Escobar: the currencies and the equivalent come from the server
+  private final ConversionService conversionService = mock(ConversionService.class);
+  private final TransferenciaController controller = new TransferenciaController(service, conversionService);
+  private static final ListaMonedas MONEDAS = new ListaMonedas(ec.edu.monster.ws.conversion.EstadosEnum.OK,
+      "Consulta de monedas exitosa", List.of(new ListaMonedas.Moneda("EUR", "Euro")));
   private final HttpServletRequest request = mock(HttpServletRequest.class);
   private final HttpServletResponse response = mock(HttpServletResponse.class);
   private final RequestDispatcher dispatcher = mock(RequestDispatcher.class);
@@ -55,6 +64,7 @@ class TransferenciaControllerTest {
     when(request.getSession(false)).thenReturn(session);
     when(session.getAttribute("token")).thenReturn("abc123");
     when(session.getAttribute("tipoUsuario")).thenReturn("Empleado");
+    when(conversionService.listarMonedas()).thenReturn(MONEDAS);
   }
 
   private void givenCliente() {
@@ -109,7 +119,8 @@ class TransferenciaControllerTest {
 
     verify(response).setHeader("Cache-Control", "no-store");
     verify(request).setAttribute("vista", "formulario");
-    verify(request, never()).setAttribute(eq("origen"), any());
+    verify(request).setAttribute("origen", null);
+    verify(request).setAttribute("monedas", MONEDAS.getMonedas());
     verify(dispatcher).forward(request, response);
   }
 
@@ -302,5 +313,108 @@ class TransferenciaControllerTest {
         errores.getValue());
     verify(request).setAttribute("origen", "00100001");
     verifyNoInteractions(service);
+  }
+
+  // ---------- revisado y aprobado por Marcos Escobar: transfer with conversion (ECUD3 alt. 11) ----------
+
+  private static ResultadoConversion equivalente() {
+    return new ResultadoConversion(ec.edu.monster.ws.conversion.EstadosEnum.OK,
+        "Conversión realizada correctamente", new Conversion(new BigDecimal("20"), "USD", "EUR",
+            new BigDecimal("0.92404"), new BigDecimal("18.48"), "2026-12-12", new BigDecimal("480.00"),
+            "Frankfurter"));
+  }
+
+  @Test
+  void getFromConversionPrefillsAmountAndCurrency() throws Exception {
+    when(request.getParameter("importe")).thenReturn("20.00");
+    when(request.getParameter("moneda")).thenReturn("eur");
+    when(request.getParameter("origen")).thenReturn("00100001");
+
+    controller.doGet(request, response);
+
+    verify(request).setAttribute("importe", "20.00");
+    verify(request).setAttribute("moneda", "EUR");
+    verify(request).setAttribute("origen", "00100001");
+    verify(request).setAttribute("vista", "formulario");
+  }
+
+  @Test
+  void revisarWithCurrencyShowsTheApproximateEquivalent() throws Exception {
+    params("revisar", "00100001", "00200002", "20");
+    when(request.getParameter("moneda")).thenReturn("EUR");
+    when(conversionService.convertirMonto("abc123", "00100001", new BigDecimal("20"), "EUR"))
+        .thenReturn(equivalente());
+
+    controller.doPost(request, response);
+
+    verify(request).setAttribute("conversion", equivalente().conversion());
+    verify(request).setAttribute("moneda", "EUR");
+    verify(request).setAttribute("vista", "confirmacion");
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void revisarWithUsdIsAPlainTransfer() throws Exception {
+    params("revisar", "00100001", "00200002", "20");
+    when(request.getParameter("moneda")).thenReturn("USD");
+
+    controller.doPost(request, response);
+
+    verify(conversionService, never()).convertirMonto(anyString(), anyString(), any(), anyString());
+    verify(request).setAttribute("moneda", "");
+    verify(request).setAttribute("vista", "confirmacion");
+  }
+
+  @Test
+  void equivalentUnavailableGoesBackToTheFormWithTheMessage() throws Exception {
+    params("revisar", "00100001", "00200002", "20");
+    when(request.getParameter("moneda")).thenReturn("EUR");
+    when(conversionService.convertirMonto("abc123", "00100001", new BigDecimal("20"), "EUR"))
+        .thenReturn(ResultadoConversion.error(ec.edu.monster.ws.conversion.EstadosEnum.ERROR,
+            "No fue posible obtener el tipo de cambio, intente más tarde"));
+
+    controller.doPost(request, response);
+
+    verify(request).setAttribute("error", "No fue posible obtener el tipo de cambio, intente más tarde");
+    verify(request).setAttribute("vista", "formulario");
+    verify(request).setAttribute("moneda", "EUR");
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void confirmWithCurrencyCallsTheConversionOperationAndTheReceiptShowsTheEquivalent() throws Exception {
+    givenCliente();
+    params("confirmar", null, "00100002", "20");
+    when(request.getParameter("moneda")).thenReturn("EUR");
+    MovimientoResponseDTO dto = respuesta(EstadosEnum.OK, "Transferencia registrada correctamente", 9, "480.00");
+    dto.setMonedaDestino("EUR");
+    dto.setTasa(new BigDecimal("0.92404"));
+    dto.setImporteConvertido(new BigDecimal("18.48"));
+    dto.setFechaTasa("2026-12-12");
+    when(service.registrarTransferenciaConversion("abc123", "00100001", "00100002", new BigDecimal("20"), "", "EUR"))
+        .thenReturn(dto);
+
+    controller.doPost(request, response);
+
+    verify(service, never()).registrarTransferencia(anyString(), anyString(), anyString(), any(), anyString());
+    Map<String, String> c = capturedReceipt();
+    assertEquals("20.00 USD", c.get("enviado"));
+    assertEquals("18.48 EUR (tasa 0.92404 al 12/12/2026)", c.get("equivalente"));
+    assertEquals("$ 480.00", c.get("nuevoSaldo"));
+    verify(response).sendRedirect(CTX + "/transferencia");
+  }
+
+  @Test
+  void plainTransferReceiptHasNoEquivalent() throws Exception {
+    givenCliente();
+    params("confirmar", null, "00100002", "20");
+    when(service.registrarTransferencia("abc123", "00100001", "00100002", new BigDecimal("20"), ""))
+        .thenReturn(respuesta(EstadosEnum.OK, "Transferencia registrada correctamente", 8, "480.00"));
+
+    controller.doPost(request, response);
+
+    assertFalse(capturedReceipt().containsKey("equivalente"));
+    verify(service, never()).registrarTransferenciaConversion(anyString(), anyString(), anyString(), any(),
+        anyString(), anyString());
   }
 }

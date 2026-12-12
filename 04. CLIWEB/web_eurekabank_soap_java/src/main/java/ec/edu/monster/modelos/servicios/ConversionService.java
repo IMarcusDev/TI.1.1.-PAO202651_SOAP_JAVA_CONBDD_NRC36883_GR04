@@ -1,87 +1,99 @@
 package ec.edu.monster.modelos.servicios;
 
-import ec.edu.monster.config.IntegrationConfig;
-import ec.edu.monster.integration.CachedExchangeRateProvider;
-import ec.edu.monster.integration.ExchangeRateProvider;
-import ec.edu.monster.integration.FrankfurterProvider;
-import ec.edu.monster.integration.MonedaNoSoportadaException;
+import ec.edu.monster.config.WsConfig;
 import ec.edu.monster.modelos.dto.Conversion;
-import ec.edu.monster.modelos.dto.TasaCambio;
+import ec.edu.monster.modelos.dto.ListaMonedas;
+import ec.edu.monster.modelos.dto.ResultadoConversion;
+import ec.edu.monster.ws.conversion.ConsultaMonedasResponseDTO;
+import ec.edu.monster.ws.conversion.ConversionResponseDTO;
+import ec.edu.monster.ws.conversion.ConversionWebService;
+import ec.edu.monster.ws.conversion.ConversionWebService_Service;
+import ec.edu.monster.ws.conversion.EstadosEnum;
+import ec.edu.monster.ws.conversion.MonedaDTO;
+import jakarta.xml.ws.BindingProvider;
+import jakarta.xml.ws.WebServiceException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
+// revisado y aprobado por Marcos Escobar
 /**
- * Converts a USD amount to another currency with the external rates API.
- * Informative only: nothing is stored and no balance is changed.
+ * Client-side access to the SOAP ConversionWebService (ECUD10/11). The exchange rate is obtained
+ * by the server (Frankfurter, 60-minute cache, never an expired rate): the web client never calls
+ * the rates API. listarMonedas is public; convertirMonto needs the session token.
  */
 public class ConversionService {
-  /** Target currencies offered on screen (all confirmed against Frankfurter). */
-  public static final List<String> MONEDAS = List.of("EUR", "GBP", "JPY", "CAD", "MXN", "BRL", "CHF", "CNY");
+  /** ECUD message when the SOAP service does not answer. */
+  public static final String SIN_CONEXION =
+      "No se pudo conectar con el servidor. Verifique la red e intente nuevamente.";
+  /** ECUD timeout of every SOAP call, in milliseconds. */
+  static final int TIEMPO_ESPERA = 15_000;
 
-  /** Display name of each offered currency, shown in parentheses next to its code. */
-  private static final Map<String, String> NOMBRES = Map.of(
-      "EUR", "Euro", "GBP", "Libra esterlina", "JPY", "Yen japonés", "CAD", "Dólar canadiense",
-      "MXN", "Peso mexicano", "BRL", "Real brasileño", "CHF", "Franco suizo", "CNY", "Yuan chino");
+  // Address taken from config.properties, not from the WSDL soap:address
+  private static final String ENDPOINT = WsConfig.getEndpoint("ConversionWebService");
 
-  // One cache for the whole application, shared by every ConversionService
-  private static final ExchangeRateProvider DEFAULT_PROVIDER = new CachedExchangeRateProvider(
-      new FrankfurterProvider(), IntegrationConfig.getCacheTtl(), Clock.systemUTC());
+  // Created once and shared: parsing the WSDL is expensive, the Service is thread-safe
+  private static final ConversionWebService_Service SERVICE = new ConversionWebService_Service();
 
-  private final ExchangeRateProvider provider;
-
-  public ConversionService() {
-    this(DEFAULT_PROVIDER);
+  /** Currencies admitted by the server, with their names (no session needed). */
+  public ListaMonedas listarMonedas() {
+    return call(port -> monedas(port.listarMonedas()), ListaMonedas::error);
   }
 
-  public ConversionService(ExchangeRateProvider provider) {
-    this.provider = provider;
+  /** Equivalent of importe USD in monedaDestino; informative, nothing is stored. */
+  public ResultadoConversion convertirMonto(String token, String cuenta, BigDecimal importe,
+      String monedaDestino) {
+    return call(port -> resultado(port.convertirMonto(token, cuenta, importe, monedaDestino)),
+        ResultadoConversion::error);
   }
 
-  public List<String> getMonedas() {
-    return MONEDAS;
-  }
-
-  /** Selector label: the code with the currency name in parentheses, e.g. "EUR (Euro)". */
-  public static String etiqueta(String codigo) {
-    String nombre = NOMBRES.get(codigo);
-    return nombre == null ? codigo : codigo + " (" + nombre + ")";
-  }
-
-  /** Labels by currency code, for the view. */
-  public Map<String, String> getEtiquetasMonedas() {
-    Map<String, String> etiquetas = new java.util.LinkedHashMap<>();
-    MONEDAS.forEach(m -> etiquetas.put(m, etiqueta(m)));
-    return etiquetas;
-  }
-
-  /**
-   * importeUsd x rate, rounded HALF_EVEN to 2 decimals.
-   *
-   * @throws IllegalArgumentException missing/negative amount or missing currency (Spanish message)
-   * @throws MonedaNoSoportadaException currency outside MONEDAS or rejected by the provider
-   * @throws ec.edu.monster.integration.ServicioNoDisponibleException no rate available
-   */
-  public Conversion convertir(BigDecimal importeUsd, String monedaDestino) {
-    if (importeUsd == null) {
-      throw new IllegalArgumentException("Ingrese el importe a convertir");
+  // Creates the port, runs the operation and turns a connection failure into an error answer
+  private <R> R call(Function<ConversionWebService, R> operation,
+      BiFunction<EstadosEnum, String, R> error) {
+    try {
+      return operation.apply(createPort());
+    } catch (WebServiceException e) {
+      return error.apply(EstadosEnum.ERROR, SIN_CONEXION);
     }
-    if (importeUsd.signum() < 0) {
-      throw new IllegalArgumentException("El importe no puede ser negativo");
+  }
+
+  private static ListaMonedas monedas(ConsultaMonedasResponseDTO r) {
+    if (r == null) {
+      return ListaMonedas.error(EstadosEnum.ERROR, "No se pudieron consultar las monedas");
     }
-    if (monedaDestino == null || monedaDestino.isBlank()) {
-      throw new IllegalArgumentException("Seleccione la moneda de destino");
+    if (r.getEstado() != EstadosEnum.OK) {
+      return ListaMonedas.error(EstadosEnum.ERROR, r.getMensaje());
     }
-    String moneda = monedaDestino.trim().toUpperCase(Locale.ROOT);
-    if (!MONEDAS.contains(moneda)) {
-      throw new MonedaNoSoportadaException(moneda);
+    List<ListaMonedas.Moneda> lista = new ArrayList<>();
+    for (MonedaDTO m : r.getMonedas()) {
+      if (m != null && m.getCodigo() != null) {
+        lista.add(new ListaMonedas.Moneda(m.getCodigo(), m.getNombre()));
+      }
     }
-    TasaCambio tasa = provider.obtenerTasa(moneda);
-    BigDecimal resultado = importeUsd.multiply(tasa.getTasa()).setScale(2, RoundingMode.HALF_EVEN);
-    return new Conversion(ExchangeRateProvider.MONEDA_BASE, moneda, tasa.getTasa(), importeUsd,
-        resultado, tasa.getFecha(), tasa.isDesactualizada());
+    return new ListaMonedas(EstadosEnum.OK, r.getMensaje(), lista);
+  }
+
+  private static ResultadoConversion resultado(ConversionResponseDTO r) {
+    if (r == null) {
+      return ResultadoConversion.error(EstadosEnum.ERROR, "No se pudo calcular la conversión");
+    }
+    if (r.getEstado() != EstadosEnum.OK) {
+      return ResultadoConversion.error(EstadosEnum.ERROR, r.getMensaje());
+    }
+    return new ResultadoConversion(EstadosEnum.OK, r.getMensaje(), new Conversion(r.getImporte(),
+        r.getMonedaOrigen(), r.getMonedaDestino(), r.getTasa(), r.getImporteConvertido(),
+        r.getFechaTasa(), r.getSaldoRestante(), r.getProveedor()));
+  }
+
+  // A port (proxy) is not guaranteed to be thread-safe, so each call gets its own
+  private ConversionWebService createPort() {
+    ConversionWebService port = SERVICE.getConversionWebServicePort();
+    var contexto = ((BindingProvider) port).getRequestContext();
+    contexto.put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, ENDPOINT);
+    contexto.put("com.sun.xml.ws.connect.timeout", TIEMPO_ESPERA);
+    contexto.put("com.sun.xml.ws.request.timeout", TIEMPO_ESPERA);
+    return port;
   }
 }

@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.6 (UNKNOWN-021a64d; 2026-03-20T06:38:21+0000) XMLWS-Impl/4.0.4 XMLWS-API/4.0.3 XMLB-Impl/4.0.6 XMLB-API/4.0.4 git-revision#021a64d. --><xs:schema xmlns:tns="http://ws.monster.edu.ec/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://ws.monster.edu.ec/">
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><xs:schema xmlns:tns="http://ws.monster.edu.ec/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://ws.monster.edu.ec/">
 
 <xs:element name="consultarCliente" type="tns:consultarCliente"/>
 
@@ -21,6 +21,10 @@
 <xs:element name="registrarRetiroResponse" type="tns:registrarRetiroResponse"/>
 
 <xs:element name="registrarTransferencia" type="tns:registrarTransferencia"/>
+
+<xs:element name="registrarTransferenciaConversion" type="tns:registrarTransferenciaConversion"/>
+
+<xs:element name="registrarTransferenciaConversionResponse" type="tns:registrarTransferenciaConversionResponse"/>
 
 <xs:element name="registrarTransferenciaResponse" type="tns:registrarTransferenciaResponse"/>
 
@@ -103,12 +107,31 @@
 <xs:complexContent>
 <xs:extension base="tns:responseDTO">
 <xs:sequence>
+<xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
 <xs:element name="idMovimiento" type="xs:int"/>
+<xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
 <xs:element name="nuevoSaldo" type="xs:decimal" minOccurs="0"/>
 <xs:element name="numeroMovimiento" type="xs:int"/>
+<xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
 </xs:sequence>
 </xs:extension>
 </xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="registrarRetiro">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="clave" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="registrarRetiroResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
+</xs:sequence>
 </xs:complexType>
 
 <xs:complexType name="transferencia">
@@ -126,16 +149,18 @@
 </xs:sequence>
 </xs:complexType>
 
-<xs:complexType name="registrarRetiro">
+<xs:complexType name="registrarTransferenciaConversion">
 <xs:sequence>
 <xs:element name="token" type="xs:string" minOccurs="0"/>
-<xs:element name="cuenta" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaDestino" type="xs:string" minOccurs="0"/>
 <xs:element name="importe" type="xs:decimal" minOccurs="0"/>
 <xs:element name="clave" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
 
-<xs:complexType name="registrarRetiroResponse">
+<xs:complexType name="registrarTransferenciaConversionResponse">
 <xs:sequence>
 <xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
 </xs:sequence>
@@ -214,8 +239,12 @@
 <xs:element name="accion" type="xs:string" minOccurs="0"/>
 <xs:element name="cuentaReferencia" type="xs:string" minOccurs="0"/>
 <xs:element name="fecha" type="xs:string" minOccurs="0"/>
+<xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
 <xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
 <xs:element name="numeroMovimiento" type="xs:int"/>
+<xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
 <xs:element name="tipoMovimiento" type="xs:string" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>

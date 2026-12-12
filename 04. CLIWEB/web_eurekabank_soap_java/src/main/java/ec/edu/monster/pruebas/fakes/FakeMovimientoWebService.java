@@ -14,7 +14,8 @@ import java.math.BigDecimal;
 /**
  * Fake MovimientoWebService. It records the last call it received so tests
  * can check that the client sent the right operation and parameters.
- * Accounts known by consultarMovimientos: 00100001 (two movements) and
+ * Accounts known by consultarMovimientos: 00100001 (two movements), 00100002 (a transfer with
+ * conversion and a QR payment; revisado y aprobado por Marcos Escobar) and
  * 00100004 (no movements); any other account does not exist.
  * consultarCliente knows 00100001 (Ana Torres); a Cliente token can only query 00100001.
  */
@@ -71,6 +72,31 @@ public class FakeMovimientoWebService implements MovimientoWebService {
     return registrado(token, "Transferencia registrada", 13);
   }
 
+  // revisado y aprobado por Marcos Escobar
+  // Transfer with a receiving currency: EUR at 0.92404 (rate of 12/12/2026); any other code is
+  // rejected like the real server does
+  @Override
+  public MovimientoResponseDTO registrarTransferenciaConversion(String token, String cuentaOrigen,
+      String cuentaDestino, BigDecimal importe, String clave, String monedaDestino) {
+    lastCall = "registrarTransferenciaConversion|" + token + "|" + cuentaOrigen + "|" + cuentaDestino
+        + "|" + plain(importe) + "|" + clave + "|" + monedaDestino;
+    if (valido(token) && !"EUR".equals(monedaDestino)) {
+      MovimientoResponseDTO r = new MovimientoResponseDTO();
+      r.setEstado(EstadosEnum.ERROR);
+      r.setMensaje("Moneda no admitida");
+      return r;
+    }
+    MovimientoResponseDTO r = registrado(token, "Transferencia registrada correctamente", 14);
+    if (r.getEstado() == EstadosEnum.OK) {
+      r.setMonedaDestino("EUR");
+      r.setTasa(new BigDecimal("0.92404"));
+      r.setImporteConvertido(importe.multiply(new BigDecimal("0.92404"))
+          .setScale(2, java.math.RoundingMode.HALF_UP));
+      r.setFechaTasa("2026-12-12");
+    }
+    return r;
+  }
+
   @Override
   public ConsultaMovimientosResponseDTO consultarMovimientos(String token, String cuenta) {
     lastCall = "consultarMovimientos|" + token + "|" + cuenta;
@@ -84,6 +110,16 @@ public class FakeMovimientoWebService implements MovimientoWebService {
       r.setCuenta(cuenta("00100001", "Ana Torres", "1250.00"));
       r.getMovimientos().add(movimiento(3, "2026-10-20T10:00:00", "Depósito", "INGRESO", "600.00", null));
       r.getMovimientos().add(movimiento(7, "2026-10-28T11:20:00", "Transferencia", "SALIDA", "200.00", "00100002"));
+    } else if ("00100002".equals(cuenta)) {
+      r.setCuenta(cuenta("00100002", "Carlos Ruiz", "1180.00"));
+      // revisado y aprobado por Marcos Escobar: a transfer with conversion and a QR payment
+      MovimientoDTO conConversion = movimiento(9, "2026-12-12T10:05:00", "Transferencia", "SALIDA", "20.00", "00100001");
+      conConversion.setMonedaDestino("EUR");
+      conConversion.setTasa(new BigDecimal("0.92404"));
+      conConversion.setImporteConvertido(new BigDecimal("18.48"));
+      conConversion.setFechaTasa("2026-12-12");
+      r.getMovimientos().add(conConversion);
+      r.getMovimientos().add(movimiento(10, "2026-12-12T11:00:00", "Pago QR", "SALIDA", "12.50", "Supermercado TuMonster"));
     } else if ("00100004".equals(cuenta)) {
       r.setCuenta(cuenta("00100004", "Luis Mena", "0.00"));
     } else {

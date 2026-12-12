@@ -1,42 +1,43 @@
 package ec.edu.monster.modelos.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
-/** The view reads Conversion and TasaCambio through EL: JavaBean getters are required. */
+// revisado y aprobado por Marcos Escobar
+/** View formats of the server conversion (ECUD10 step 9) and of the movement equivalent. */
 class ConversionTest {
+  private final Conversion conversion = new Conversion(new BigDecimal("20.00"), "USD", "EUR",
+      new BigDecimal("0.92404000"), new BigDecimal("18.48"), "2026-12-12", new BigDecimal("1480.00"),
+      "Frankfurter");
 
   @Test
-  void conversionExposesEveryFieldThroughGetters() {
-    Conversion c = new Conversion("USD", "EUR", new BigDecimal("0.92288"), new BigDecimal("100.00"),
-        new BigDecimal("92.29"), LocalDate.of(2026, 12, 8), true);
-
-    assertEquals("USD", c.getMonedaOrigen());
-    assertEquals("EUR", c.getMonedaDestino());
-    assertEquals(new BigDecimal("0.92288"), c.getTasa());
-    assertEquals(new BigDecimal("100.00"), c.getImporte());
-    assertEquals(new BigDecimal("92.29"), c.getResultado());
-    assertEquals(LocalDate.of(2026, 12, 8), c.getFecha());
-    assertEquals("08/12/2026", c.getFechaFormateada());
-    assertTrue(c.isDesactualizada());
+  void summaryFollowsTheEcudWording() {
+    assertEquals("20.00 USD = 18.48 EUR (tasa 0.92404 al 12/12/2026). Valor referencial.",
+        conversion.getResumen());
   }
 
   @Test
-  void tasaCambioExposesEveryFieldAndCanBeMarkedStale() {
-    TasaCambio t = new TasaCambio("USD", "GBP", new BigDecimal("0.77011"), LocalDate.of(2026, 12, 8), false);
-    TasaCambio vieja = t.comoDesactualizada();
+  void gettersFormatForTheView() {
+    assertEquals("0.92404", conversion.getTasaFormateada());
+    assertEquals("18.48", conversion.getImporteConvertidoFormateado());
+    assertEquals("12/12/2026", conversion.getFechaTasaFormateada());
+    assertEquals("$ 1,480.00", conversion.getSaldoRestanteFormateado());
+    assertEquals("20.00", conversion.getImportePlano());
+    assertEquals("Frankfurter", conversion.getProveedor());
+  }
 
-    assertEquals("USD", t.getMonedaBase());
-    assertEquals("GBP", t.getMonedaDestino());
-    assertEquals(new BigDecimal("0.77011"), t.getTasa());
-    assertEquals(LocalDate.of(2026, 12, 8), t.getFecha());
-    assertFalse(t.isDesactualizada());
-    assertTrue(vieja.isDesactualizada());
-    assertEquals(t.getTasa(), vieja.getTasa());
+  @Test
+  void equivalenteIsEmptyWithoutConversion() {
+    assertEquals("", Formatos.equivalente(null, null, null, null));
+    assertEquals("1,694.18 JPY (tasa 156.36 al 11/12/2026)", Formatos.equivalente(
+        new BigDecimal("1694.18"), "JPY", new BigDecimal("156.36"), "2026-12-11"));
+  }
+
+  @Test
+  void unknownDateFormatIsKept() {
+    assertEquals("12-12-2026", Formatos.dia("12-12-2026"));
+    assertEquals("", Formatos.dia(null));
   }
 }

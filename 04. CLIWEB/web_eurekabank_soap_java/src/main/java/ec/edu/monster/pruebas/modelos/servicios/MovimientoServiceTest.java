@@ -174,6 +174,33 @@ class MovimientoServiceTest {
       assertEquals("00100002", transferencia.getReferencia());
     }
 
+    // revisado y aprobado por Marcos Escobar
+    @Test
+    void consultarMovimientosShowsTheConversionEquivalentAndTheMerchant() {
+      List<HistorialCuenta.MovimientoConsultado> filas =
+          service.consultarMovimientos(TOKEN, "00100002").getMovimientos();
+
+      assertEquals("Pago QR", filas.get(0).getTipo());
+      assertEquals("Supermercado TuMonster", filas.get(0).getReferencia());
+      assertEquals("", filas.get(0).getEquivalente());
+      assertEquals("18.48 EUR (tasa 0.92404 al 12/12/2026)", filas.get(1).getEquivalente());
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    @Test
+    void registrarTransferenciaConversionSendsTheCurrencyAndMapsTheEquivalent() {
+      MovimientoResponseDTO r = service.registrarTransferenciaConversion(
+          TOKEN, "00100001", "00100002", new BigDecimal("20.00"), "123456", "EUR");
+
+      assertEquals("registrarTransferenciaConversion|" + TOKEN + "|00100001|00100002|20.00|123456|EUR",
+          fake.lastCall);
+      assertEquals(EstadosEnum.OK, r.getEstado());
+      assertEquals("EUR", r.getMonedaDestino());
+      assertEquals(new BigDecimal("18.48"), r.getImporteConvertido());
+      assertEquals(new BigDecimal("0.92404"), r.getTasa());
+      assertEquals("2026-12-12", r.getFechaTasa());
+    }
+
     @Test
     void consultarMovimientosOfAnAccountWithoutMovementsReturnsAnEmptyList() {
       HistorialCuenta h = service.consultarMovimientos(TOKEN, "00100004");

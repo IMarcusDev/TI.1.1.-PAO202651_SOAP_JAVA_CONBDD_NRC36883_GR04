@@ -9,6 +9,10 @@
     confirmacion -> confirmation; origen, destino, importe (hidden), importeFormateado
     comprobante  -> receipt; comprobante (map: operacion, origen, destino, importe,
                     idMovimiento, fecha, mensaje)
+  revisado y aprobado por Marcos Escobar: monedas (server currencies) and moneda feed the optional
+  "Moneda de recepción" selector; conversion (approximate equivalent) is shown on the confirmation;
+  the Empleado types the key of the source account there (errores.clave); the receipt adds
+  nuevoSaldo and, with conversion, enviado + equivalente.
   Every dynamic value is escaped (c:out / fn:escapeXml).
   Design: Figma "EurekaBank - Plantillas UI", frames "Web · Transferencia (Empleado)",
   "Web · Confirmación" and "Web · Comprobante".
@@ -48,7 +52,14 @@
                         <div class="receipt__row"><dt>Cuenta de origen</dt><dd><c:out value="${comprobante.origen}"/></dd></div>
                         <div class="receipt__row"><dt>Cuenta de destino</dt><dd><c:out value="${comprobante.destino}"/></dd></div>
                         <div class="receipt__row"><dt>Importe</dt><dd><c:out value="${comprobante.importe}"/></dd></div>
+                        <c:if test="${not empty comprobante.equivalente}">
+                            <div class="receipt__row"><dt>Enviado</dt><dd><c:out value="${comprobante.enviado}"/></dd></div>
+                            <div class="receipt__row"><dt>Equivalente</dt><dd><c:out value="${comprobante.equivalente}"/></dd></div>
+                        </c:if>
                         <div class="receipt__row"><dt>N.º de movimiento</dt><dd><c:out value="${comprobante.idMovimiento}"/></dd></div>
+                        <c:if test="${not empty comprobante.nuevoSaldo}">
+                            <div class="receipt__row"><dt>Nuevo saldo</dt><dd><c:out value="${comprobante.nuevoSaldo}"/></dd></div>
+                        </c:if>
                         <div class="receipt__row"><dt>Fecha</dt><dd><c:out value="${comprobante.fecha}"/></dd></div>
                     </dl>
                     <div class="processed">
@@ -75,12 +86,33 @@
                         de la cuenta <strong><c:out value="${origen}"/></strong>
                         a la cuenta <strong><c:out value="${destino}"/></strong>?
                     </p>
+                    <c:if test="${not empty conversion}">
+                        <p class="conversion-note">
+                            Equivalente aproximado que recibe el destino:
+                            <strong><c:out value="${conversion.importeConvertidoFormateado}"/> <c:out value="${conversion.monedaDestino}"/></strong>
+                            (tasa <c:out value="${conversion.tasaFormateada}"/> al <c:out value="${conversion.fechaTasaFormateada}"/>).
+                            El saldo se debita y se acredita en dólares.
+                        </p>
+                    </c:if>
                     <%-- Hidden values are validated again by the controller --%>
                     <form class="op-form" method="post" action="${ctx}/transferencia">
                         <%@ include file="partials/csrf.jspf" %>
                         <input type="hidden" name="origen" value="${fn:escapeXml(origen)}">
                         <input type="hidden" name="destino" value="${fn:escapeXml(destino)}">
                         <input type="hidden" name="importe" value="${fn:escapeXml(importe)}">
+                        <input type="hidden" name="moneda" value="${fn:escapeXml(moneda)}">
+                        <c:if test="${sessionScope.tipoUsuario eq 'Empleado'}">
+                            <div class="field">
+                                <label class="field__label" for="clave">Clave de la cuenta de origen</label>
+                                <input class="field__input${not empty errores.clave ? ' field__input--error' : ''}"
+                                       type="password" id="clave" name="clave" inputmode="numeric" maxlength="30"
+                                       autocomplete="off" required
+                                       <c:if test="${not empty errores.clave}">aria-invalid="true" aria-describedby="clave-error"</c:if>>
+                                <c:if test="${not empty errores.clave}">
+                                    <span id="clave-error" class="field__message field__message--error"><c:out value="${errores.clave}"/></span>
+                                </c:if>
+                            </div>
+                        </c:if>
                         <div class="op-actions">
                             <button class="btn btn--secondary" type="submit" name="paso" value="editar">Volver</button>
                             <button class="btn btn--primary" type="submit" name="paso" value="confirmar">Confirmar</button>
@@ -138,9 +170,20 @@
                         </c:choose>
                     </div>
 
+                    <div class="field">
+                        <label class="field__label" for="moneda">Moneda de recepción (opcional)</label>
+                        <select class="field__input" id="moneda" name="moneda" aria-describedby="moneda-message">
+                            <option value="">USD (sin conversión)</option>
+                            <c:forEach var="m" items="${monedas}">
+                                <option value="${fn:escapeXml(m.codigo)}"<c:if test="${m.codigo eq moneda}"> selected</c:if>><c:out value="${m.etiqueta}"/></option>
+                            </c:forEach>
+                        </select>
+                        <span id="moneda-message" class="field__message">Antes de confirmar verá el equivalente aproximado</span>
+                    </div>
+
                     <div class="op-actions">
                         <a class="btn btn--secondary" href="${ctx}/menu">Cancelar</a>
-                        <button class="btn btn--primary" type="submit" name="paso" value="revisar">Revisar</button>
+                        <button class="btn btn--primary" type="submit" name="paso" value="revisar">Transferir</button>
                     </div>
                 </form>
             </c:otherwise>

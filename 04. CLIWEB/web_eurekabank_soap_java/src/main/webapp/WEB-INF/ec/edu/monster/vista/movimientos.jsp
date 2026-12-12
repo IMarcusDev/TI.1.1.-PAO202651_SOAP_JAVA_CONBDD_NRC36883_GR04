@@ -96,7 +96,12 @@
                                         <td><c:out value="${m.fecha}"/></td>
                                         <td><c:out value="${m.tipo}"/></td>
                                         <td><span class="history__action${m.ingreso ? ' history__action--in' : ' history__action--out'}"><c:out value="${m.accion}"/></span></td>
-                                        <td class="history__amount"><c:out value="${m.importeFormateado}"/></td>
+                                        <td class="history__amount"><c:out value="${m.importeFormateado}"/>
+                                            <%-- revisado y aprobado por Marcos Escobar: transfer with conversion --%>
+                                            <c:if test="${not empty m.equivalente}">
+                                                <span class="history__equivalent">Equivalente <c:out value="${m.equivalente}"/></span>
+                                            </c:if>
+                                        </td>
                                         <td><c:out value="${m.referencia}"/></td>
                                     </tr>
                                 </c:forEach>

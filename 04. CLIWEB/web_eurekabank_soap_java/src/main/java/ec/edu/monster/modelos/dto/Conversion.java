@@ -1,24 +1,32 @@
 package ec.edu.monster.modelos.dto;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
+// revisado y aprobado por Marcos Escobar
 /**
- * Result of converting a USD amount: informative only, never stored and never applied
- * to any balance. fecha is the date of the rate; desactualizada marks a fallback rate.
- * EL does not resolve record accessors: the view uses the JavaBean getters.
+ * Answer of convertirMonto (ECUD10): the equivalent of the amount the user chose, calculated by
+ * the server with the rate of its provider. Informative only: nothing is stored and no balance
+ * changes. fechaTasa is the ISO date of the rate. EL does not resolve record accessors: the view
+ * uses the JavaBean getters.
  */
 public record Conversion(
+    BigDecimal importe,
     String monedaOrigen,
     String monedaDestino,
     BigDecimal tasa,
-    BigDecimal importe,
-    BigDecimal resultado,
-    LocalDate fecha,
-    boolean desactualizada) {
+    BigDecimal importeConvertido,
+    String fechaTasa,
+    BigDecimal saldoRestante,
+    String proveedor) {
 
-  private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+  public BigDecimal getImporte() {
+    return importe;
+  }
+
+  /** Amount as a plain number, e.g. 20.00, for the "Transferir este monto" link. */
+  public String getImportePlano() {
+    return importe == null ? "" : importe.toPlainString();
+  }
 
   public String getMonedaOrigen() {
     return monedaOrigen;
@@ -28,28 +36,30 @@ public record Conversion(
     return monedaDestino;
   }
 
-  public BigDecimal getTasa() {
-    return tasa;
+  public String getTasaFormateada() {
+    return Formatos.tasa(tasa);
   }
 
-  public BigDecimal getImporte() {
-    return importe;
+  public String getImporteConvertidoFormateado() {
+    return Formatos.monto(importeConvertido);
   }
 
-  public BigDecimal getResultado() {
-    return resultado;
+  /** Rate date as dd/MM/yyyy. */
+  public String getFechaTasaFormateada() {
+    return Formatos.dia(fechaTasa);
   }
 
-  public LocalDate getFecha() {
-    return fecha;
+  public String getSaldoRestanteFormateado() {
+    return Formatos.dinero(saldoRestante);
   }
 
-  /** Rate date as dd/MM/yyyy; empty when missing. */
-  public String getFechaFormateada() {
-    return fecha == null ? "" : fecha.format(FECHA);
+  public String getProveedor() {
+    return proveedor;
   }
 
-  public boolean isDesactualizada() {
-    return desactualizada;
+  /** ECUD10 step 9, e.g. "20.00 USD = 18.48 EUR (tasa 0.92404 al 12/12/2026). Valor referencial." */
+  public String getResumen() {
+    return Formatos.monto(importe) + " " + monedaOrigen + " = "
+        + Formatos.equivalente(importeConvertido, monedaDestino, tasa, fechaTasa) + ". Valor referencial.";
   }
 }

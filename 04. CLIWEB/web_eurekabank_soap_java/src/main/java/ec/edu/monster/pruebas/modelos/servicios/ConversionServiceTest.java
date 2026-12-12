@@ -2,137 +2,116 @@ package ec.edu.monster.modelos.servicios;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ec.edu.monster.integration.ExchangeRateProvider;
-import ec.edu.monster.integration.MonedaNoSoportadaException;
-import ec.edu.monster.integration.ServicioNoDisponibleException;
+import ec.edu.monster.fakes.FakeConversionWebService;
+import ec.edu.monster.fakes.FakeLoginWebService;
+import ec.edu.monster.fakes.FakeSoapServer;
 import ec.edu.monster.modelos.dto.Conversion;
-import ec.edu.monster.modelos.dto.TasaCambio;
+import ec.edu.monster.modelos.dto.ListaMonedas;
+import ec.edu.monster.modelos.dto.ResultadoConversion;
+import ec.edu.monster.ws.conversion.EstadosEnum;
+import jakarta.xml.ws.Endpoint;
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
-/** USD amount -> target currency, informative only (no balance is touched). */
+// revisado y aprobado por Marcos Escobar
+/**
+ * ConversionService against a fake SOAP server (never the real Frankfurter): the rate and the
+ * equivalent come from the server; the client only sends the amount and maps the answer.
+ */
 class ConversionServiceTest {
-  private final List<String> pedidas = new ArrayList<>();
-  private BigDecimal tasa = new BigDecimal("0.92288");
-  private boolean desactualizada;
+  private static final String EMPLEADO = FakeLoginWebService.TOKEN;
+  private static final String CLIENTE = FakeLoginWebService.TOKEN_CLIENTE;
+  private final ConversionService service = new ConversionService();
 
-  private final ExchangeRateProvider fake = moneda -> {
-    pedidas.add(moneda);
-    return new TasaCambio("USD", moneda, tasa, LocalDate.of(2026, 12, 8), desactualizada);
-  };
-  private final ConversionService service = new ConversionService(fake);
+  @Nested
+  class WithServer {
+    private final FakeConversionWebService fake = new FakeConversionWebService();
+    private Endpoint server;
 
-  @Test
-  void offersTheConfirmedTargetCurrencies() {
-    assertEquals(List.of("EUR", "GBP", "JPY", "CAD", "MXN", "BRL", "CHF", "CNY"), service.getMonedas());
+    @BeforeEach
+    void start() {
+      server = FakeSoapServer.publish("ConversionWebService", fake);
+    }
+
+    @AfterEach
+    void stop() {
+      server.stop();
+    }
+
+    @Test
+    void listarMonedasMapsCodesAndNames() {
+      ListaMonedas l = service.listarMonedas();
+
+      assertEquals("listarMonedas", fake.lastCall);
+      assertTrue(l.isOk());
+      assertEquals(List.of("EUR (Euro)", "GBP (Libra esterlina)", "JPY (Yen japonés)"),
+          l.getMonedas().stream().map(ListaMonedas.Moneda::getEtiqueta).toList());
+      assertTrue(l.contiene("JPY"));
+      assertFalse(l.contiene("XYZ"));
+    }
+
+    @Test
+    void convertirMontoSendsTheChosenAmountAndMapsTheServerAnswer() {
+      ResultadoConversion r = service.convertirMonto(CLIENTE, "00100001", new BigDecimal("20.00"), "EUR");
+
+      assertEquals("convertirMonto|" + CLIENTE + "|00100001|20.00|EUR", fake.lastCall);
+      assertTrue(r.isOk());
+      assertEquals("Conversión realizada correctamente", r.getMensaje());
+      Conversion c = r.getConversion();
+      assertEquals("18.48", c.getImporteConvertidoFormateado());
+      assertEquals("0.92404", c.getTasaFormateada());
+      assertEquals("12/12/2026", c.getFechaTasaFormateada());
+      assertEquals("$ 480.00", c.getSaldoRestanteFormateado());
+      assertEquals("Frankfurter", c.getProveedor());
+      assertEquals("20.00 USD = 18.48 EUR (tasa 0.92404 al 12/12/2026). Valor referencial.", c.getResumen());
+    }
+
+    @Test
+    void employeeCanConvertWithAnotherCurrency() {
+      ResultadoConversion r = service.convertirMonto(EMPLEADO, "00100001", new BigDecimal("10.83"), "JPY");
+
+      assertTrue(r.isOk());
+      assertEquals("1,693.38", r.getConversion().getImporteConvertidoFormateado());
+    }
+
+    @Test
+    void serverMessagesAreReturnedAsIs() {
+      assertError(FakeConversionWebService.SUPERA_SALDO,
+          service.convertirMonto(CLIENTE, "00100001", new BigDecimal("500.01"), "EUR"));
+      assertError(FakeConversionWebService.SIN_TASA,
+          service.convertirMonto(CLIENTE, "00100001", new BigDecimal("20"), "GBP"));
+      assertError("Moneda no admitida",
+          service.convertirMonto(CLIENTE, "00100001", new BigDecimal("20"), "XYZ"));
+      assertError(FakeConversionWebService.NO_PERMITIDO,
+          service.convertirMonto(CLIENTE, "00100002", new BigDecimal("20"), "EUR"));
+      assertError(FakeConversionWebService.TOKEN_INVALIDO,
+          service.convertirMonto("token-falso", "00100001", new BigDecimal("20"), "EUR"));
+    }
+
+    private void assertError(String mensaje, ResultadoConversion r) {
+      assertEquals(EstadosEnum.ERROR, r.estado());
+      assertEquals(mensaje, r.getMensaje());
+      assertNull(r.getConversion());
+    }
   }
 
+  /** Nothing is listening: both operations answer estado ERROR with the ECUD connection message. */
   @Test
-  void labelsEachCurrencyWithItsNameInParentheses() {
-    assertEquals(List.of("EUR (Euro)", "GBP (Libra esterlina)", "JPY (Yen japonés)", "CAD (Dólar canadiense)",
-        "MXN (Peso mexicano)", "BRL (Real brasileño)", "CHF (Franco suizo)", "CNY (Yuan chino)"),
-        service.getMonedas().stream().map(ConversionService::etiqueta).toList());
-  }
+  void serverDownReturnsTheEcudConnectionMessage() {
+    ListaMonedas l = service.listarMonedas();
+    assertEquals(EstadosEnum.ERROR, l.estado());
+    assertEquals(ConversionService.SIN_CONEXION, l.getMensaje());
+    assertTrue(l.getMonedas().isEmpty());
 
-  @Test
-  void convertsUsingTheProviderRate() {
-    Conversion c = service.convertir(new BigDecimal("100"), "EUR");
-
-    assertEquals("USD", c.getMonedaOrigen());
-    assertEquals("EUR", c.getMonedaDestino());
-    assertEquals(new BigDecimal("0.92288"), c.getTasa());
-    assertEquals(new BigDecimal("100"), c.getImporte());
-    assertEquals(new BigDecimal("92.29"), c.getResultado());
-    assertEquals(LocalDate.of(2026, 12, 8), c.getFecha());
-    assertFalse(c.isDesactualizada());
-    assertEquals(List.of("EUR"), pedidas);
-  }
-
-  @ParameterizedTest
-  @CsvSource({
-      // importe, tasa, resultado (HALF_EVEN to 2 decimals)
-      "1.00, 0.125, 0.12",
-      "1.00, 0.135, 0.14",
-      "10.00, 0.0005, 0.00",
-      "2.50, 160.77, 401.92",
-      "0, 0.92288, 0.00"
-  })
-  void resultIsRoundedHalfEvenToTwoDecimals(String importe, String valorTasa, String esperado) {
-    tasa = new BigDecimal(valorTasa);
-
-    Conversion c = service.convertir(new BigDecimal(importe), "JPY");
-
-    assertEquals(new BigDecimal(esperado), c.getResultado());
-  }
-
-  @Test
-  void targetCodeIsNormalized() {
-    Conversion c = service.convertir(BigDecimal.ONE, " gbp ");
-
-    assertEquals("GBP", c.getMonedaDestino());
-    assertEquals(List.of("GBP"), pedidas);
-  }
-
-  @Test
-  void staleRateIsFlaggedInTheConversion() {
-    desactualizada = true;
-
-    assertTrue(service.convertir(BigDecimal.TEN, "EUR").isDesactualizada());
-  }
-
-  @Test
-  void nullAmountIsRejectedWithoutCallingTheApi() {
-    IllegalArgumentException e =
-        assertThrows(IllegalArgumentException.class, () -> service.convertir(null, "EUR"));
-
-    assertEquals("Ingrese el importe a convertir", e.getMessage());
-    assertTrue(pedidas.isEmpty());
-  }
-
-  @Test
-  void negativeAmountIsRejectedWithoutCallingTheApi() {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-        () -> service.convertir(new BigDecimal("-0.01"), "EUR"));
-
-    assertEquals("El importe no puede ser negativo", e.getMessage());
-    assertTrue(pedidas.isEmpty());
-  }
-
-  @Test
-  void currencyOutsideTheListIsRejectedWithoutCallingTheApi() {
-    MonedaNoSoportadaException e =
-        assertThrows(MonedaNoSoportadaException.class, () -> service.convertir(BigDecimal.TEN, "XXX"));
-
-    assertEquals("Moneda no soportada: XXX", e.getMessage());
-    assertTrue(pedidas.isEmpty());
-  }
-
-  @Test
-  void missingCurrencyIsRejected() {
-    IllegalArgumentException e =
-        assertThrows(IllegalArgumentException.class, () -> service.convertir(BigDecimal.TEN, " "));
-
-    assertEquals("Seleccione la moneda de destino", e.getMessage());
-    assertTrue(pedidas.isEmpty());
-  }
-
-  @Test
-  void providerFailureReachesTheCaller() {
-    ConversionService caido = new ConversionService(moneda -> {
-      throw new ServicioNoDisponibleException(ExchangeRateProvider.SERVICIO_NO_DISPONIBLE);
-    });
-
-    ServicioNoDisponibleException e =
-        assertThrows(ServicioNoDisponibleException.class, () -> caido.convertir(BigDecimal.TEN, "EUR"));
-
-    assertEquals("El servicio de tasas de cambio no está disponible, intente más tarde", e.getMessage());
+    ResultadoConversion r = service.convertirMonto(CLIENTE, "00100001", BigDecimal.TEN, "EUR");
+    assertEquals(EstadosEnum.ERROR, r.estado());
+    assertEquals(ConversionService.SIN_CONEXION, r.getMensaje());
   }
 }

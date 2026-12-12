@@ -86,7 +86,7 @@
             <scope>test</scope>
         </dependency>
         <!-- Jakarta JSON-P implementation: Payara provides it when deployed;
-             tests run outside Payara, so they need it to parse the rates API JSON -->
+             tests run outside Payara, so they need it for the agencies JSON API -->
         <dependency>
             <groupId>org.eclipse.parsson</groupId>
             <artifactId>parsson</artifactId>
@@ -205,6 +205,21 @@
                             <packageName>ec.edu.monster.ws.agencia</packageName>
                             <wsdlLocation>/wsdl/AgenciaWebService.wsdl</wsdlLocation>
                             <staleFile>${project.build.directory}/jaxws/stale/agencia.stale</staleFile>
+                        </configuration>
+                    </execution>
+                    <!-- revisado y aprobado por Marcos Escobar: the exchange rate comes from the server -->
+                    <execution>
+                        <id>conversion-ws</id>
+                        <goals>
+                            <goal>wsimport</goal>
+                        </goals>
+                        <configuration>
+                            <wsdlFiles>
+                                <wsdlFile>ConversionWebService.wsdl</wsdlFile>
+                            </wsdlFiles>
+                            <packageName>ec.edu.monster.ws.conversion</packageName>
+                            <wsdlLocation>/wsdl/ConversionWebService.wsdl</wsdlLocation>
+                            <staleFile>${project.build.directory}/jaxws/stale/conversion.stale</staleFile>
                         </configuration>
                     </execution>
                 </executions>
