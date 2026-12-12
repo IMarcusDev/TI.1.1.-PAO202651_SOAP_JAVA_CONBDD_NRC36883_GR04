@@ -25,6 +25,15 @@
             <version>4.0.6</version>
             <scope>provided</scope>
         </dependency>
+        <!-- revisado y aprobado por Marcos Escobar -->
+        <!-- MySQL Connector/J para la base en Amazon RDS (MySQL 8.4). Es "provided": el .jar
+             se copia a domain1/lib de Payara, igual que el driver de MariaDB que se usa en local. -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>9.3.0</version>
+            <scope>provided</scope>
+        </dependency>
         <!-- JUnit 5: pruebas unitarias de la lógica pura (no entra en el WAR) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
