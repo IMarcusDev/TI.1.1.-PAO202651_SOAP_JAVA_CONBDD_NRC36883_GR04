@@ -1,12 +1,12 @@
 -- revisado y aprovado por Marcos Escobar
 -- Datos iniciales de EurekaBank. Se ejecuta después de crear las tablas
--- (EurekaBank_MySQL.sql o EurekaBank_SQLServer.sql). El mismo archivo sirve en MariaDB
+-- (EurekaBank_MySQL.sql o EurekaBank_SQLServer.sql). El mismo archivo sirve en MySQL/MariaDB
 -- y en SQL Server: no fija los IDs autoincrementales (los busca por nombre) y escribe
 -- las fechas en formatos que los dos motores leen igual.
--- Excepción: las tablas de pagos con QR (ESTABLECIMIENTOS, CODIGOS_QR, PAGOS) solo están
--- en EurekaBank_MySQL.sql; para una base ya creada use migraciones/001_pagos_qr.sql.
--- Lo mismo con la tabla AGENCIAS (mapa de agencias): solo está en EurekaBank_MySQL.sql;
--- para una base ya creada use migraciones/002_agencias.sql.
+-- Desde la versión del 12/12/2026 los dos esquemas tienen las tablas de pagos con QR,
+-- agencias y conversiones, así que este archivo carga todo en cualquiera de los dos motores.
+-- En SQL Server ejecútelo con sqlcmd -f 65001 para que lea bien las tildes (UTF-8).
+-- La tabla CONVERSIONES empieza vacía: se llena con las transferencias con conversión.
 --
 -- Usuarios de prueba (usuario o cuenta / clave):
 --   Empleados:  cajero / cajero123          empl1234 / empl1234          monster / monster9
@@ -164,7 +164,7 @@ insert into CODIGOS_QR(ID_ESTABLECIMIENTO, TOKEN, ESTADO, FECHA_CREACION, FECHA_
 insert into CODIGOS_QR(ID_ESTABLECIMIENTO, TOKEN, ESTADO, FECHA_CREACION, FECHA_EXPIRACION) values
 ((select ID_ESTABLECIMIENTO from ESTABLECIMIENTOS where RUC = '1790067890001'), '0b6f7c1e-2d3a-4c5b-9e8f-1a2b3c4d5e03', 'ACTIVO', '2026-11-01T09:30:00', null);
 
--- Agencias del banco (Parte 3 del taller Mashup; solo en EurekaBank_MySQL.sql).
+-- Agencias del banco (Parte 3 del taller Mashup).
 insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
 ('AGE001', 'Agencia Centro', 'García Moreno y Chile, Centro Histórico', 'Quito', 'Pichincha', '022951001', 'centro@eurekabank.ec', -0.2201640, -78.5123270, 'Lunes a viernes 09:00-17:00', 'Depósitos, retiros, transferencias, apertura de cuentas, cajero automático', 'ACTIVA', 'E0000001', '2026-11-15T09:00:00');
 insert into AGENCIAS(CODIGO, NOMBRE, DIRECCION, CIUDAD, PROVINCIA, TELEFONO, CORREO, LATITUD, LONGITUD, HORARIO, SERVICIOS, ESTADO, ID_EMPLEADO_REGISTRO, FECHA_REGISTRO) values
