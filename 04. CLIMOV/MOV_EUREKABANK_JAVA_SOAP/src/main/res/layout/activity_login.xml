@@ -179,6 +179,18 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVerAgencias"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:text="@string/login_ver_agencias"
+            android:textColor="@color/eureka_primario"
+            app:icon="@drawable/ic_mapa"
+            app:iconTint="@color/eureka_primario" />
+
         <TextView
             android:id="@+id/lblServidor"
             style="@style/TextoSecundario"

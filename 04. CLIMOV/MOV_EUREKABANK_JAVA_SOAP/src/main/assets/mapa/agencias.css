@@ -1,0 +1,33 @@
+/* Mobile layout of the agencies map, with the app colors (res/values/colors.xml). */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: sans-serif; background: #F3F4F6; color: #1F2937; font-size: 15px; }
+.mapa { height: 46vh; min-height: 260px; width: 100%; }
+.agencias__mapa--manual { cursor: crosshair; }
+.panel { padding: 12px 12px 24px; }
+.card { background: #fff; border: 1px solid #E2E5EA; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
+.label { display: block; font-size: 13px; color: #6B7280; margin: 6px 0 4px; }
+.input { width: 100%; padding: 12px; border: 1px solid #C9CED6; border-radius: 10px; font-size: 15px; background: #fff; color: #1F2937; }
+.datos { margin: 12px 0 0; }
+.datos div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid #F0F1F3; }
+.datos dt { color: #6B7280; }
+.datos dd { margin: 0; text-align: right; }
+.acciones { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.btn { flex: 1 1 140px; min-height: 48px; border-radius: 12px; font-size: 15px; font-weight: 600; border: 1px solid #344C74; }
+.btn--primario { background: #344C74; color: #fff; }
+.btn--secundario { background: #fff; color: #344C74; }
+.btn:disabled { opacity: .45; }
+.coords { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nota { color: #6B7280; font-size: 13px; margin: 10px 0 0; }
+.alert { padding: 10px 12px; border-radius: 10px; margin: 8px 0 0; font-size: 14px; }
+.alert--info { background: #EEF3FB; color: #344C74; }
+.alert--success { background: #E3F5EA; color: #157F4A; }
+.alert--error { background: #FDECEA; color: #C62828; }
+body > .alert { margin: 8px 12px; }
+.rutas { list-style: none; padding: 0; margin: 12px 0 0; }
+.rutas__item { margin-bottom: 8px; }
+.rutas__boton { width: 100%; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid #E2E5EA; background: #fff; font-size: 15px; color: #1F2937; }
+.rutas__item--activa .rutas__boton { border: 2px solid #344C74; background: #EEF3FB; }
+.rutas__marca { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #344C74; color: #fff; font-size: 12px; }
+.instrucciones { padding-left: 20px; margin: 8px 0 0; }
+.instrucciones li { padding: 4px 0; }

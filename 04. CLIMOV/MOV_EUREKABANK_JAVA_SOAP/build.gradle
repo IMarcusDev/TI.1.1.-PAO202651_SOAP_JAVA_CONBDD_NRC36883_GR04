@@ -41,6 +41,12 @@ android {
 dependencies {
     implementation 'com.google.android.material:material:1.13.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    // Parte 3: página local del mapa servida con un origen https (geolocalización en contexto seguro)
+    implementation 'androidx.webkit:webkit:1.12.1'
+    // Parte 2: escanear y generar códigos QR con ZXing (D2)
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
 
     testImplementation 'junit:junit:4.13.2'
+    // org.json de Android es un stub en las pruebas locales; esta es la implementación real
+    testImplementation 'org.json:json:20240303'
 }

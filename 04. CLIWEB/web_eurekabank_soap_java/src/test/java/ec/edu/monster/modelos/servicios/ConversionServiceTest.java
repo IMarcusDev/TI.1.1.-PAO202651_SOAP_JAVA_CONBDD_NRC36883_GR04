@@ -36,6 +36,13 @@ class ConversionServiceTest {
   }
 
   @Test
+  void labelsEachCurrencyWithItsNameInParentheses() {
+    assertEquals(List.of("EUR (Euro)", "GBP (Libra esterlina)", "JPY (Yen japonés)", "CAD (Dólar canadiense)",
+        "MXN (Peso mexicano)", "BRL (Real brasileño)", "CHF (Franco suizo)", "CNY (Yuan chino)"),
+        service.getMonedas().stream().map(ConversionService::etiqueta).toList());
+  }
+
+  @Test
   void convertsUsingTheProviderRate() {
     Conversion c = service.convertir(new BigDecimal("100"), "EUR");
 
