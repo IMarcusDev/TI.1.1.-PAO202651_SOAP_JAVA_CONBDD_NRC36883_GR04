@@ -12,7 +12,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Agencias y rutas | EurekaBank</title>
+    <title>Agencias | EurekaBank</title>
     <link rel="stylesheet" href="${ctx}/css/eurekabank.css">
     <link rel="stylesheet" href="${ctx}/css/menu.css">
     <link rel="stylesheet" href="${ctx}/css/operacion.css">

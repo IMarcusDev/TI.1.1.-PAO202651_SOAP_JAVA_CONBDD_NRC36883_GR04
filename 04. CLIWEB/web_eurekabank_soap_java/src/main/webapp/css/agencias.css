@@ -3,18 +3,133 @@
  * Uses the tokens of eurekabank.css, the app shell of menu.css and operacion.css.
  */
 
-/* ---------- Map + side panel ---------- */
+/* ---------- revisado y aprobado por Marcos Escobar: list + map + card (ECUD7/ECUD8) ---------- */
 
 .agencias {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 
+.agencias__panel {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm, none);
+}
+
+.agencias__buscador {
+  margin: 0;
+}
+
+.agencias__estado {
+  margin: 0;
+  font-size: 13px;
+  color: var(--gray-600);
+}
+
+.agencias__estado--error {
+  color: var(--danger-600);
+}
+
+.agencias__vacio {
+  padding: 12px;
+}
+
+.agencias__vacio .vacio__mike {
+  width: 56px;
+  height: 56px;
+}
+
+.agencias__vacio .btn {
+  margin-top: 8px;
+}
+
+.agencias__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.agencia-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--gray-900);
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.agencia-item:hover {
+  border-color: var(--brand-500);
+}
+
+.agencia-item:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+.agencia-item--activa {
+  border-color: var(--brand-500);
+  background: var(--brand-100);
+  box-shadow: inset 3px 0 0 var(--brand-500);
+}
+
+.agencia-item__nombre {
+  font-weight: 600;
+}
+
+.agencia-item__detalle {
+  grid-column: 1;
+  font-size: 12px;
+  color: var(--gray-600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agencia-item__distancia {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-700);
+  background: var(--brand-100);
+  font-variant-numeric: tabular-nums;
+}
+
+.agencias__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
 .agencias__mapa {
-  height: 600px;
-  min-height: 360px;
+  height: 480px;
+  min-height: 320px;
   border: 1px solid var(--gray-300);
   border-radius: var(--radius-lg);
   /* Leaflet panes use z-index up to 1000: keep them under the page header */
@@ -25,14 +140,56 @@
   cursor: crosshair;
 }
 
-.agencias__panel {
-  display: flex;
-  flex-direction: column;
+.agencias__detalle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 16px;
+  align-items: start;
 }
 
-.agencias__card {
+.agencias__ficha,
+.agencias__rutas {
   width: auto;
+}
+
+.agencias__ficha-ciudad {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-500);
+}
+
+.agencias__subtitulo {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  color: var(--brand-900);
+}
+
+/* Map pins (Leaflet divIcon) */
+.pin {
+  background: none;
+  border: none;
+}
+
+.pin__punto {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 2px auto 0;
+  border: 3px solid var(--white);
+  border-radius: 50% 50% 50% 0;
+  background: var(--brand-500);
+  box-shadow: 0 2px 6px rgba(11, 37, 69, 0.35);
+  transform: rotate(-45deg);
+}
+
+.pin--activa .pin__punto {
+  width: 28px;
+  height: 28px;
+  margin-top: -4px;
+  background: #e8590c;
 }
 
 .agencias__coords {
@@ -92,6 +249,11 @@ body > .content {
   font-weight: 600;
 }
 
+.rutas__marca--corta {
+  background: var(--brand-100) !important;
+  color: var(--brand-700) !important;
+}
+
 .rutas__marca {
   padding: 2px 8px;
   border-radius: var(--radius-sm);
@@ -122,7 +284,15 @@ body > .content {
     grid-template-columns: 1fr;
   }
 
+  .agencias__panel {
+    position: static;
+  }
+
+  .agencias__lista {
+    max-height: 280px;
+  }
+
   .agencias__mapa {
-    height: 420px;
+    height: 380px;
   }
 }

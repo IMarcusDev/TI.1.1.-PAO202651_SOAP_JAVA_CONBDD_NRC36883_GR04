@@ -1,31 +1,63 @@
 /*
- * "Agencias y rutas" map (S16-S22): Leaflet 1.9.4 (loaded before this file) + OpenStreetMap
- * tiles, the agencies of /api/agencias, the client's location and the routes of OSRM.
- * - Agencies: markers and a select; choosing one shows its data (MAP07). Agencies with invalid
- *   coordinates are skipped and only their code is logged (MAP12).
- * - Location: the Geolocation permission is asked only when "Usar mi ubicación" is clicked
- *   (MAP05). On denial, unavailability or timeout the manual location is enabled: a click on
- *   the map or typed latitude/longitude (MAP06). The location lives only in this page: it is
- *   sent to OSRM to get the routes, never to our server, never stored nor logged (S22).
- * - Routes: OSRM with alternatives (MAP08); the fastest (MAP09) or the shortest (MAP10) is drawn
- *   highlighted and the others faded, with its step-by-step instructions. A failure or a 10 s
- *   timeout only shows a message, the map keeps working (MAP11).
+ * revisado y aprobado por Marcos Escobar
+ * "Agencias" (ECUD7) and "Cómo llegar" (ECUD8): the agencies of /api/agencias in a list and on a
+ * Leaflet 1.9.4 map (OpenStreetMap tiles), the location of the browser, the search and the OSRM
+ * routes. The rules (Haversine, order, search, routes, directions) live in agencias-logica.js.
+ * - The location is asked on load. With it: the user's marker, the list from the nearest to the
+ *   farthest with its distance and the nearest preselected. Without it: «No se pudo obtener su
+ *   ubicación», the list by city and name and nothing preselected.
+ * - The location lives only in this page: it goes to OSRM to get the routes, never to the
+ *   EurekaBank server, and it is never stored nor logged.
+ * - If Leaflet or the tiles cannot be loaded, the list, the search and the card keep working.
  * Every value is inserted with textContent (never innerHTML).
  */
 (function () {
   "use strict";
 
-  var OSRM = "https://router.project-osrm.org/route/v1/driving/";
+  var Logica = window.AgenciasLogica;
+  var M = Logica.MENSAJES;
   var TIEMPO_RUTAS_MS = 10000;
+  var TIEMPO_UBICACION_MS = 10000;
   var CENTRO_INICIAL = [-0.1807, -78.4678]; // Quito
-  var SIN_RUTAS = "El servicio de rutas no está disponible, intente más tarde";
-  var SIN_UBICACION = "No se pudo obtener su ubicación";
+  var COLOR_RECOMENDADA = "#1d4e89";
+  var COLOR_ALTERNATIVA = "#52606d";
 
   var mapaBox = document.getElementById("mapa");
   var mensaje = document.getElementById("mensaje-mapa");
-  if (!mapaBox || !mensaje) {
+  if (!mapaBox || !mensaje || !Logica) {
     return;
   }
+
+  var buscar = document.getElementById("buscar");
+  var estadoUbicacion = document.getElementById("estado-ubicacion");
+  var sinResultados = document.getElementById("sin-resultados");
+  var limpiarFiltro = document.getElementById("limpiar-filtro");
+  var lista = document.getElementById("lista-agencias");
+  var ficha = document.getElementById("ficha");
+  var comoLlegar = document.getElementById("como-llegar");
+  var rutasBox = document.getElementById("rutas-box");
+  var estadoRutas = document.getElementById("estado-rutas");
+  var formOrigen = document.getElementById("form-origen");
+  var campoLatitud = document.getElementById("latitud");
+  var campoLongitud = document.getElementById("longitud");
+  var listaRutas = document.getElementById("rutas");
+  var elegirRuta = document.getElementById("elegir-ruta");
+  var botonCorta = document.getElementById("ruta-corta");
+  var botonRapida = document.getElementById("ruta-rapida");
+  var instruccionesBox = document.getElementById("instrucciones-box");
+  var instruccionesResumen = document.getElementById("instrucciones-resumen");
+  var instrucciones = document.getElementById("instrucciones");
+
+  var agencias = [];       // valid agencies, in the current order
+  var porCodigo = {};      // codigo -> agency
+  var marcadores = {};     // codigo -> Leaflet marker
+  var seleccionada = null; // codigo
+  var origen = null;       // {lat, lon}: only in memory
+  var marcadorOrigen = null;
+  var esperandoOrigen = false;
+  var resumen = null;      // last OSRM answer, summarised
+  var capasRutas = [];
+  var consultaRutas = 0;   // discards answers of an older calculation
 
   function mostrar(elemento, texto, tipo) {
     elemento.textContent = texto;
@@ -33,144 +65,172 @@
     elemento.hidden = false;
   }
 
-  if (typeof window.L === "undefined") {
-    mostrar(mensaje, "No se pudo cargar el mapa. Revise su conexión e intente más tarde.", "error");
-    return;
-  }
-  var L = window.L;
-
-  var selector = document.getElementById("agencia");
-  var datos = document.getElementById("agencia-datos");
-  var estadoUbicacion = document.getElementById("estado-ubicacion");
-  var usarUbicacion = document.getElementById("usar-ubicacion");
-  var botonManual = document.getElementById("ubicacion-manual");
-  var formUbicacion = document.getElementById("form-ubicacion");
-  var campoLatitud = document.getElementById("latitud");
-  var campoLongitud = document.getElementById("longitud");
-  var estadoRutas = document.getElementById("estado-rutas");
-  var calcular = document.getElementById("calcular-rutas");
-  var listaRutas = document.getElementById("rutas");
-  var elegirRuta = document.getElementById("elegir-ruta");
-  var botonRapida = document.getElementById("ruta-rapida");
-  var botonCorta = document.getElementById("ruta-corta");
-  var instruccionesBox = document.getElementById("instrucciones-box");
-  var instruccionesResumen = document.getElementById("instrucciones-resumen");
-  var instrucciones = document.getElementById("instrucciones");
-
-  var mapa = L.map(mapaBox).setView(CENTRO_INICIAL, 12);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>"
-  }).addTo(mapa);
-
-  var agencias = {};       // codigo -> agency of /api/agencias
-  var marcadores = {};     // codigo -> Leaflet marker
-  var seleccionada = null; // codigo
-  var origen = null;       // {lat, lon}: only in memory
-  var marcadorOrigen = null;
-  var modoManual = false;
-  var rutas = [];          // OSRM routes of the last calculation
-  var capasRutas = [];     // one GeoJSON layer per route
-  var consultaRutas = 0;   // discards answers of an older calculation
-
-  // ---------- Formats ----------
-
-  function km(metros) {
-    return (metros / 1000).toFixed(1) + " km";
-  }
-
-  function minutos(segundos) {
-    var total = Math.max(1, Math.round(segundos / 60));
-    if (total < 60) {
-      return total + " min";
-    }
-    return Math.floor(total / 60) + " h " + (total % 60) + " min";
-  }
-
-  function distanciaPaso(metros) {
-    return metros < 1000 ? Math.round(metros) + " m" : km(metros);
-  }
-
   function texto(valor) {
     return valor === null || valor === undefined || String(valor).trim() === "" ? "No disponible" : String(valor);
   }
 
-  function etiqueta(contenido) {
-    var span = document.createElement("span");
-    span.textContent = contenido;
-    return span;
+  // ---------- Map (optional: without it the list and the card still work) ----------
+
+  var L = window.L;
+  var mapa = null;
+  if (typeof L === "undefined") {
+    mostrar(mensaje, "No se pudo cargar el mapa. Puede elegir la agencia en la lista.", "error");
+    mapaBox.hidden = true;
+  } else {
+    mapa = L.map(mapaBox).setView(CENTRO_INICIAL, 12);
+    var avisoTeselas = false;
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
+    }).on("tileerror", function () {
+      // ECUD7 alternative flow 4: the list and the card stay
+      if (!avisoTeselas) {
+        avisoTeselas = true;
+        mostrar(mensaje, "No se pudieron cargar las imágenes del mapa. Puede elegir la agencia en la lista.", "error");
+      }
+    }).addTo(mapa);
+    mapa.on("click", function (evento) {
+      if (esperandoOrigen) {
+        campoLatitud.value = evento.latlng.lat.toFixed(6);
+        campoLongitud.value = evento.latlng.lng.toFixed(6);
+        fijarOrigen(evento.latlng.lat, evento.latlng.lng);
+        calcularRutas();
+      }
+    });
   }
 
-  // ---------- Agencies ----------
-
-  // Same rule as the server: numbers, within range and not 0, 0 (MAP12)
-  function coordenadasValidas(lat, lon) {
-    return typeof lat === "number" && typeof lon === "number" && isFinite(lat) && isFinite(lon)
-      && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
+  function icono(activa) {
+    return L.divIcon({
+      className: "pin" + (activa ? " pin--activa" : ""),
+      html: "<span class=\"pin__punto\"></span>",
+      iconSize: [30, 30],
+      iconAnchor: [15, 28],
+      tooltipAnchor: [0, -26]
+    });
   }
 
-  function mostrarDatos(a) {
-    document.getElementById("agencia-nombre").textContent = texto(a.nombre);
-    document.getElementById("agencia-direccion").textContent = texto(a.direccion);
-    document.getElementById("agencia-ciudad").textContent = texto(a.ciudad);
-    document.getElementById("agencia-telefono").textContent = texto(a.telefono);
-    document.getElementById("agencia-horario").textContent = texto(a.horario);
-    document.getElementById("agencia-servicios").textContent = texto(a.servicios);
-    datos.hidden = false;
+  // ---------- List ----------
+
+  function pintarLista() {
+    var visibles = Logica.filtrar(agencias, buscar.value);
+    lista.textContent = "";
+    visibles.forEach(function (a) {
+      var boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "agencia-item" + (a.codigo === seleccionada ? " agencia-item--activa" : "");
+      boton.setAttribute("aria-pressed", a.codigo === seleccionada ? "true" : "false");
+      var nombre = document.createElement("span");
+      nombre.className = "agencia-item__nombre";
+      nombre.textContent = texto(a.nombre);
+      var detalle = document.createElement("span");
+      detalle.className = "agencia-item__detalle";
+      detalle.textContent = texto(a.ciudad) + " · " + texto(a.direccion);
+      boton.appendChild(nombre);
+      boton.appendChild(detalle);
+      if (typeof a.distancia === "number") {
+        var distancia = document.createElement("span");
+        distancia.className = "agencia-item__distancia";
+        distancia.textContent = Logica.formatoDistancia(a.distancia);
+        boton.appendChild(distancia);
+      }
+      boton.addEventListener("click", function () {
+        seleccionar(a.codigo, true);
+      });
+      var li = document.createElement("li");
+      li.appendChild(boton);
+      lista.appendChild(li);
+    });
+    // The search also hides the markers that do not match
+    Object.keys(marcadores).forEach(function (codigo) {
+      var visible = visibles.some(function (a) { return a.codigo === codigo; });
+      marcadores[codigo].setOpacity(visible ? 1 : 0.25);
+    });
+    sinResultados.hidden = visibles.length > 0 || agencias.length === 0;
   }
 
-  function seleccionar(codigo) {
-    var a = agencias[codigo];
+  // ECUD7 steps 8-9: highlighted in the list and on the map, and its card
+  function seleccionar(codigo, centrar) {
+    var a = porCodigo[codigo];
     if (!a) {
-      seleccionada = null;
-      datos.hidden = true;
-      actualizarCalcular();
-      limpiarRutas();
       return;
+    }
+    if (seleccionada && marcadores[seleccionada]) {
+      marcadores[seleccionada].setIcon(icono(false)).setZIndexOffset(0);
     }
     seleccionada = codigo;
-    selector.value = codigo;
-    mostrarDatos(a);
-    mapa.panTo([a.latitud, a.longitud]);
-    marcadores[codigo].openTooltip();
+    if (marcadores[codigo]) {
+      marcadores[codigo].setIcon(icono(true)).setZIndexOffset(1000).openTooltip();
+      if (centrar) {
+        mapa.setView([a.latitud, a.longitud], Math.max(mapa.getZoom(), 14));
+      }
+    }
+    document.getElementById("ficha-nombre").textContent = texto(a.nombre);
+    document.getElementById("ficha-ciudad").textContent = texto(a.ciudad);
+    document.getElementById("ficha-direccion").textContent = texto(a.direccion);
+    document.getElementById("ficha-telefono").textContent = texto(a.telefono);
+    document.getElementById("ficha-correo").textContent = texto(a.correo);
+    document.getElementById("ficha-horario").textContent = texto(a.horario);
+    document.getElementById("ficha-servicios").textContent = texto(a.servicios);
+    var filaDistancia = document.getElementById("ficha-distancia-fila");
+    filaDistancia.hidden = typeof a.distancia !== "number";
+    document.getElementById("ficha-distancia").textContent = Logica.formatoDistancia(a.distancia);
+    ficha.hidden = false;
     limpiarRutas();
-    actualizarCalcular();
+    rutasBox.hidden = true;
+    pintarLista();
   }
 
-  function cargarAgencias(lista) {
-    selector.textContent = "";
-    selector.appendChild(new Option("Seleccione una agencia", ""));
-    var limites = [];
-    lista.forEach(function (a) {
-      if (!a || typeof a.codigo !== "string") {
-        return;
-      }
-      if (!coordenadasValidas(a.latitud, a.longitud)) {
-        console.warn("Agencia " + a.codigo + " excluida del mapa: coordenadas inválidas");
-        return;
-      }
-      agencias[a.codigo] = a;
-      var marcador = L.marker([a.latitud, a.longitud], { title: texto(a.nombre), alt: texto(a.nombre) })
-        .addTo(mapa)
-        .bindTooltip(etiqueta(texto(a.nombre)));
-      marcador.on("click", function () {
-        seleccionar(a.codigo);
-      });
-      marcadores[a.codigo] = marcador;
-      selector.appendChild(new Option(texto(a.nombre) + " (" + texto(a.ciudad) + ")", a.codigo));
-      limites.push([a.latitud, a.longitud]);
+  function cargarAgencias(respuesta) {
+    agencias = Logica.ordenarPorCiudad(Logica.validas(respuesta));
+    agencias.forEach(function (a) {
+      porCodigo[a.codigo] = a;
     });
-    if (limites.length === 0) {
-      selector.firstChild.textContent = "No hay agencias disponibles";
-      mostrar(mensaje, "No hay agencias disponibles en el mapa", "info");
+    if (agencias.length === 0) {
+      estadoUbicacion.textContent = "";
+      mostrar(mensaje, M.SIN_AGENCIAS, "info");
       return;
     }
-    selector.disabled = false;
-    mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 14 });
+    if (mapa) {
+      var limites = [];
+      agencias.forEach(function (a) {
+        var marcador = L.marker([a.latitud, a.longitud], { icon: icono(false), title: texto(a.nombre), alt: texto(a.nombre) })
+          .addTo(mapa)
+          .bindTooltip(texto(a.nombre));
+        marcador.on("click", function () {
+          seleccionar(a.codigo, false);
+        });
+        marcadores[a.codigo] = marcador;
+        limites.push([a.latitud, a.longitud]);
+      });
+      mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 14 });
+    }
+    buscar.disabled = false;
+    pintarLista();
+    pedirUbicacion(alUbicar, alNoUbicar);
   }
 
-  selector.addEventListener("change", function () {
-    seleccionar(selector.value);
+  // ECUD7 step 6
+  function alUbicar() {
+    agencias = Logica.ordenarPorDistancia(agencias, origen);
+    agencias.forEach(function (a) {
+      porCodigo[a.codigo] = a;
+    });
+    estadoUbicacion.textContent = "Agencias ordenadas desde su ubicación";
+    seleccionar(agencias[0].codigo, true);
+  }
+
+  // ECUD7 alternative flow 1: list by city and name, nothing preselected
+  function alNoUbicar() {
+    estadoUbicacion.textContent = M.SIN_UBICACION;
+    estadoUbicacion.classList.add("agencias__estado--error");
+    pintarLista();
+  }
+
+  buscar.addEventListener("input", pintarLista);
+  limpiarFiltro.addEventListener("click", function () {
+    buscar.value = "";
+    pintarLista();
+    buscar.focus();
   });
 
   fetch(mapaBox.getAttribute("data-api"), { headers: { Accept: "application/json" }, cache: "no-store" })
@@ -184,92 +244,39 @@
     })
     .then(cargarAgencias)
     .catch(function (error) {
-      selector.firstChild.textContent = "Agencias no disponibles";
+      estadoUbicacion.textContent = "";
       mostrar(mensaje, error && error.message ? error.message
-        : "No se pudieron consultar las agencias, intente más tarde", "error");
+        : "No se pudo conectar con el servidor. Verifique la red e intente nuevamente.", "error");
     });
 
-  // ---------- Client location (never leaves the browser except to OSRM) ----------
+  // ---------- Location (never leaves the browser except to OSRM) ----------
 
-  function fijarOrigen(lat, lon, descripcion) {
+  function fijarOrigen(lat, lon) {
     origen = { lat: lat, lon: lon };
+    if (!mapa) {
+      return;
+    }
     if (marcadorOrigen) {
       marcadorOrigen.setLatLng([lat, lon]);
     } else {
       marcadorOrigen = L.circleMarker([lat, lon], {
         radius: 9, color: "#ffffff", weight: 3, fillColor: "#c62828", fillOpacity: 1
-      }).addTo(mapa).bindTooltip(etiqueta("Su ubicación"));
+      }).addTo(mapa).bindTooltip("Su ubicación");
     }
-    mostrar(estadoUbicacion, descripcion, "success");
-    limpiarRutas();
-    actualizarCalcular();
   }
 
-  function activarManual() {
-    modoManual = true;
-    formUbicacion.hidden = false;
-    mapaBox.classList.add("agencias__mapa--manual");
-  }
-
-  usarUbicacion.addEventListener("click", function () {
+  function pedirUbicacion(siUbica, siNo) {
     if (!navigator.geolocation) {
-      mostrar(estadoUbicacion, SIN_UBICACION, "error");
-      activarManual();
+      siNo();
       return;
     }
-    usarUbicacion.disabled = true;
-    mostrar(estadoUbicacion, "Obteniendo su ubicación...", "info");
     navigator.geolocation.getCurrentPosition(function (posicion) {
-      usarUbicacion.disabled = false;
-      var lat = posicion.coords.latitude;
-      var lon = posicion.coords.longitude;
-      fijarOrigen(lat, lon, "Ubicación obtenida del navegador");
-      mapa.setView([lat, lon], Math.max(mapa.getZoom(), 14));
-    }, function () {
-      // Denied, unavailable or timeout: the same message, and the manual location
-      usarUbicacion.disabled = false;
-      mostrar(estadoUbicacion, SIN_UBICACION, "error");
-      activarManual();
-    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
-  });
-
-  botonManual.addEventListener("click", function () {
-    activarManual();
-    campoLatitud.focus();
-  });
-
-  mapa.on("click", function (evento) {
-    if (!modoManual) {
-      return;
-    }
-    campoLatitud.value = evento.latlng.lat.toFixed(6);
-    campoLongitud.value = evento.latlng.lng.toFixed(6);
-    fijarOrigen(evento.latlng.lat, evento.latlng.lng, "Ubicación elegida en el mapa");
-  });
-
-  function numero(valor) {
-    var limpio = String(valor).trim().replace(",", ".");
-    return /^-?\d+(\.\d+)?$/.test(limpio) ? Number(limpio) : NaN;
+      fijarOrigen(posicion.coords.latitude, posicion.coords.longitude);
+      siUbica();
+    }, siNo, { enableHighAccuracy: true, timeout: TIEMPO_UBICACION_MS, maximumAge: 60000 });
   }
 
-  formUbicacion.addEventListener("submit", function (evento) {
-    evento.preventDefault();
-    var lat = numero(campoLatitud.value);
-    var lon = numero(campoLongitud.value);
-    if (!coordenadasValidas(lat, lon)) {
-      mostrar(estadoUbicacion,
-        "Ingrese una latitud entre -90 y 90 y una longitud entre -180 y 180 (no ambas 0)", "error");
-      return;
-    }
-    fijarOrigen(lat, lon, "Ubicación ingresada manualmente");
-    mapa.setView([lat, lon], Math.max(mapa.getZoom(), 14));
-  });
-
-  // ---------- Routes (OSRM, called from the browser) ----------
-
-  function actualizarCalcular() {
-    calcular.disabled = !(origen && seleccionada);
-  }
+  // ---------- Routes (ECUD8, OSRM called from the browser) ----------
 
   function limpiarRutas() {
     consultaRutas++;
@@ -277,115 +284,120 @@
       mapa.removeLayer(capa);
     });
     capasRutas = [];
-    rutas = [];
+    resumen = null;
     listaRutas.textContent = "";
     listaRutas.hidden = true;
     elegirRuta.hidden = true;
     estadoRutas.hidden = true;
     instruccionesBox.hidden = true;
     instrucciones.textContent = "";
-    calcular.textContent = "Calcular rutas";
+    formOrigen.hidden = true;
+    esperandoOrigen = false;
+    mapaBox.classList.remove("agencias__mapa--manual");
   }
 
-  function indiceMinimo(campo) {
-    var mejor = 0;
-    rutas.forEach(function (ruta, i) {
-      if (ruta[campo] < rutas[mejor][campo]) {
-        mejor = i;
+  // ECUD8 alternative flow 1: the user taps the map or types the coordinates
+  function pedirOrigenManual() {
+    esperandoOrigen = true;
+    formOrigen.hidden = false;
+    if (mapa) {
+      mapaBox.classList.add("agencias__mapa--manual");
+    }
+    mostrar(estadoRutas, M.SIN_UBICACION + ". " + M.ORIGEN_MANUAL + ".", "info");
+    campoLatitud.focus();
+  }
+
+  comoLlegar.addEventListener("click", function () {
+    if (!porCodigo[seleccionada]) {
+      return;
+    }
+    limpiarRutas();
+    rutasBox.hidden = false;
+    if (origen) {
+      calcularRutas();
+      return;
+    }
+    // Step 2: without a location it is asked again
+    mostrar(estadoRutas, "Obteniendo su ubicación...", "info");
+    var consulta = consultaRutas;
+    pedirUbicacion(function () {
+      if (consulta === consultaRutas) {
+        calcularRutas();
+      }
+    }, function () {
+      if (consulta === consultaRutas) {
+        pedirOrigenManual();
       }
     });
-    return mejor;
-  }
+  });
 
-  var VERBOS = {
-    "turn": "Gire", "new name": "Continúe", "continue": "Continúe", "merge": "Incorpórese",
-    "on ramp": "Tome la rampa", "off ramp": "Salga por la rampa", "fork": "En la bifurcación, siga",
-    "end of road": "Al final de la vía, gire", "roundabout turn": "En la rotonda, gire",
-    "notification": "Continúe", "use lane": "Continúe por el carril"
-  };
-  var DIRECCIONES = {
-    "uturn": "en U", "sharp right": "fuertemente a la derecha", "right": "a la derecha",
-    "slight right": "ligeramente a la derecha", "straight": "recto",
-    "slight left": "ligeramente a la izquierda", "left": "a la izquierda",
-    "sharp left": "fuertemente a la izquierda"
-  };
-
-  // "mostrarInstrucciones" of the workshop: one readable sentence per OSRM step
-  function instruccion(paso) {
-    var m = paso.maneuver || {};
-    var via = paso.name ? " por " + paso.name : "";
-    var frase;
-    if (m.type === "depart") {
-      frase = "Inicie el recorrido" + via;
-    } else if (m.type === "arrive") {
-      return "Llegue a la agencia";
-    } else if (m.type === "roundabout" || m.type === "rotary" || m.type === "exit roundabout"
-        || m.type === "exit rotary") {
-      frase = "En la rotonda, tome la " + (m.exit ? m.exit + "ª " : "") + "salida" + via;
-    } else {
-      var direccion = DIRECCIONES[m.modifier] ? " " + DIRECCIONES[m.modifier] : "";
-      frase = (VERBOS[m.type] || "Continúe") + direccion + via;
+  formOrigen.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    var lat = Logica.leerCoordenada(campoLatitud.value);
+    var lon = Logica.leerCoordenada(campoLongitud.value);
+    if (!Logica.coordenadasValidas(lat, lon)) {
+      mostrar(estadoRutas, M.COORDENADAS_INVALIDAS, "error");
+      return;
     }
-    return paso.distance > 0 ? frase + " (" + distanciaPaso(paso.distance) + ")" : frase;
+    fijarOrigen(lat, lon);
+    calcularRutas();
+  });
+
+  function estiloRuta(activa) {
+    return activa
+      ? { color: COLOR_RECOMENDADA, weight: 7, opacity: 0.95 }
+      : { color: COLOR_ALTERNATIVA, weight: 5, opacity: 0.35 };
   }
 
-  function mostrarInstrucciones(indice, criterio) {
-    var ruta = rutas[indice];
-    instrucciones.textContent = "";
-    (ruta.legs || []).forEach(function (tramo) {
-      (tramo.steps || []).forEach(function (paso) {
-        var li = document.createElement("li");
-        li.textContent = instruccion(paso);
-        instrucciones.appendChild(li);
-      });
-    });
-    instruccionesResumen.textContent = "Ruta " + (indice + 1) + (criterio ? " (" + criterio + ")" : "")
-      + ": " + km(ruta.distance) + " · " + minutos(ruta.duration) + " hasta "
-      + texto(agencias[seleccionada] && agencias[seleccionada].nombre);
-    instruccionesBox.hidden = false;
-  }
-
-  // Chosen route highlighted, the others faded (MAP09 / MAP10)
-  function elegir(indice, criterio) {
+  // ECUD8 steps 5-7: the chosen route highlighted with its directions
+  function elegir(indice) {
+    var ruta = resumen.rutas[indice];
     capasRutas.forEach(function (capa, i) {
-      var activa = i === indice;
-      capa.setStyle(activa
-        ? { color: "#1d4e89", weight: 7, opacity: 0.95 }
-        : { color: "#52606d", weight: 5, opacity: 0.35 });
+      capa.setStyle(estiloRuta(i === indice));
     });
-    capasRutas[indice].bringToFront();
-    mapa.fitBounds(capasRutas[indice].getBounds(), { padding: [40, 40] });
+    if (capasRutas[indice]) {
+      capasRutas[indice].bringToFront();
+      mapa.fitBounds(capasRutas[indice].getBounds(), { padding: [40, 40] });
+    }
     Array.prototype.forEach.call(listaRutas.children, function (li, i) {
       li.classList.toggle("rutas__item--activa", i === indice);
       li.firstChild.setAttribute("aria-pressed", i === indice ? "true" : "false");
     });
-    mostrarInstrucciones(indice, criterio);
+    instrucciones.textContent = "";
+    ruta.pasos.forEach(function (paso) {
+      var li = document.createElement("li");
+      li.textContent = paso;
+      instrucciones.appendChild(li);
+    });
+    instruccionesResumen.textContent = Logica.etiquetaRuta(ruta, indice) + " hasta "
+      + texto(porCodigo[seleccionada].nombre);
+    instruccionesBox.hidden = false;
   }
 
   function mostrarRutas() {
-    var rapida = indiceMinimo("duration");
-    var corta = indiceMinimo("distance");
-    rutas.forEach(function (ruta, i) {
-      capasRutas.push(L.geoJSON(ruta.geometry).addTo(mapa));
+    resumen.rutas.forEach(function (ruta, i) {
+      if (mapa) {
+        capasRutas.push(L.geoJSON(ruta.geometria, { style: estiloRuta(false) }).addTo(mapa));
+      }
       var boton = document.createElement("button");
       boton.type = "button";
       boton.className = "rutas__boton";
-      boton.textContent = "Ruta " + (i + 1) + ": " + km(ruta.distance) + " · " + minutos(ruta.duration);
+      boton.textContent = Logica.etiquetaRuta(ruta, i);
       var marcas = [];
-      if (i === rapida) {
-        marcas.push("más rápida");
+      if (i === resumen.recomendada) {
+        marcas.push("Recomendada");
       }
-      if (i === corta) {
-        marcas.push("más corta");
+      if (i === resumen.masCorta && resumen.rutas.length > 1) {
+        marcas.push("Más corta");
       }
-      if (marcas.length) {
+      marcas.forEach(function (texto) {
         var marca = document.createElement("span");
-        marca.className = "rutas__marca";
-        marca.textContent = marcas.join(" y ");
+        marca.className = "rutas__marca" + (texto === "Recomendada" ? "" : " rutas__marca--corta");
+        marca.textContent = texto;
         boton.appendChild(marca);
-      }
+      });
       boton.addEventListener("click", function () {
-        elegir(i, marcas.join(" y "));
+        elegir(i);
       });
       var li = document.createElement("li");
       li.className = "rutas__item";
@@ -393,42 +405,41 @@
       listaRutas.appendChild(li);
     });
     listaRutas.hidden = false;
-    elegirRuta.hidden = false;
-    mostrar(estadoRutas, rutas.length === 1 ? "Se encontró 1 ruta" : "Se encontraron " + rutas.length + " rutas", "info");
-    elegir(rapida, "más rápida");
+    // Alternative flow 5: a single route offers no alternatives
+    elegirRuta.hidden = resumen.rutas.length < 2;
+    estadoRutas.hidden = true;
+    elegir(resumen.recomendada);
   }
 
   botonRapida.addEventListener("click", function () {
-    if (rutas.length) {
-      elegir(indiceMinimo("duration"), "más rápida");
+    if (resumen) {
+      elegir(resumen.recomendada);
     }
   });
 
   botonCorta.addEventListener("click", function () {
-    if (rutas.length) {
-      elegir(indiceMinimo("distance"), "más corta");
+    if (resumen) {
+      elegir(resumen.masCorta);
     }
   });
 
-  calcular.addEventListener("click", function () {
-    var destino = agencias[seleccionada];
+  function calcularRutas() {
+    var destino = porCodigo[seleccionada];
     if (!origen || !destino) {
       return;
     }
     limpiarRutas();
+    rutasBox.hidden = false;
     var consulta = consultaRutas;
-    calcular.disabled = true;
-    calcular.textContent = "Calculando...";
+    mostrar(estadoRutas, "Calculando rutas...", "info");
+    comoLlegar.disabled = true;
     var control = typeof AbortController === "function" ? new AbortController() : null;
     var temporizador = setTimeout(function () {
       if (control) {
         control.abort();
       }
     }, TIEMPO_RUTAS_MS);
-    // OSRM expects longitude,latitude
-    var url = OSRM + origen.lon + "," + origen.lat + ";" + destino.longitud + "," + destino.latitud
-      + "?alternatives=true&overview=full&steps=true&geometries=geojson";
-    fetch(url, control ? { signal: control.signal } : {})
+    fetch(Logica.urlRuta(origen, destino), control ? { signal: control.signal } : {})
       .then(function (respuesta) {
         return respuesta.json();
       })
@@ -436,33 +447,28 @@
         if (consulta !== consultaRutas) {
           return;
         }
-        if (cuerpo && cuerpo.code === "NoRoute") {
-          mostrar(estadoRutas, "No se encontró una ruta por carretera hasta la agencia seleccionada", "error");
+        var r = Logica.resumirRutas(cuerpo);
+        if (r.estado === "sinRuta") {
+          mostrar(estadoRutas, M.SIN_RUTA, "error");
           return;
         }
-        if (!cuerpo || cuerpo.code !== "Ok" || !Array.isArray(cuerpo.routes) || cuerpo.routes.length === 0) {
+        if (r.estado !== "ok") {
           throw new Error("respuesta inesperada");
         }
-        rutas = cuerpo.routes.filter(function (r) {
-          return r && r.geometry && typeof r.distance === "number" && typeof r.duration === "number";
-        });
-        if (!rutas.length) {
-          throw new Error("respuesta inesperada");
-        }
+        resumen = r;
         mostrarRutas();
       })
       .catch(function () {
-        // MAP11: only a message, the map and the agencies keep working
+        // Alternative flow 4: the message and the straight-line distance; the map stays
         if (consulta === consultaRutas) {
-          mostrar(estadoRutas, SIN_RUTAS, "error");
+          var km = Logica.distanciaKm(origen, { lat: destino.latitud, lon: destino.longitud });
+          mostrar(estadoRutas, M.RUTA_NO_DISPONIBLE + ". Distancia en línea recta: "
+            + Logica.formatoDistancia(km) + ".", "error");
         }
       })
       .then(function () {
         clearTimeout(temporizador);
-        if (consulta === consultaRutas) {
-          calcular.textContent = "Calcular rutas";
-          actualizarCalcular();
-        }
+        comoLlegar.disabled = false;
       });
-  });
+  }
 })();
