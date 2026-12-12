@@ -99,12 +99,26 @@
         <!-- Name of the .war, which is also the URL context root:
              http://localhost:8080/web_eurekabank_soap_java/ -->
         <finalName>web_eurekabank_soap_java</finalName>
+        <!-- revisado y aprobado por Marcos Escobar: the tests live in ec/edu/monster/pruebas, next to
+             controladores, modelos and vista (course rule); they keep the package of the class they
+             test, are left out of the WAR and are compiled only as tests -->
+        <testSourceDirectory>src/main/java/ec/edu/monster/pruebas</testSourceDirectory>
+        <testResources>
+            <testResource>
+                <directory>src/main/java/ec/edu/monster/pruebas/recursos</directory>
+            </testResource>
+        </testResources>
         <plugins>
             <!-- Compiles the Java code using maven.compiler.release -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
+                <configuration>
+                    <excludes>
+                        <exclude>ec/edu/monster/pruebas/**</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
             <!-- Packages the web application as a .war -->
             <plugin>
