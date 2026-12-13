@@ -20,7 +20,8 @@ import java.util.Map;
 final class ImagenQr {
 
     static final int LADO = 512;
-    private static final String AUTORIDAD = "ec.edu.monster.archivos";
+    // revisado y aprobado por Marcos Escobar: igual que android:authorities del manifiesto (${applicationId}.archivos)
+    private static final String SUFIJO_AUTORIDAD = ".archivos";
 
     private ImagenQr() { }
 
@@ -41,7 +42,7 @@ final class ImagenQr {
         try (FileOutputStream salida = new FileOutputStream(archivo)) {
             imagen.compress(Bitmap.CompressFormat.PNG, 100, salida);
         }
-        Uri uri = FileProvider.getUriForFile(contexto, AUTORIDAD, archivo);
+        Uri uri = FileProvider.getUriForFile(contexto, contexto.getPackageName() + SUFIJO_AUTORIDAD, archivo);
         Intent envio = new Intent(Intent.ACTION_SEND)
                 .setType("image/png")
                 .putExtra(Intent.EXTRA_STREAM, uri)
