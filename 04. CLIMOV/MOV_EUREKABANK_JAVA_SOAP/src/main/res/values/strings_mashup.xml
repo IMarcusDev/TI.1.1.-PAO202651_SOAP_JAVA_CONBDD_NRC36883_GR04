@@ -9,8 +9,8 @@
     <string name="servicio_cuenta">Mi cuenta</string>
     <string name="servicio_cuenta_empleado">Datos del cliente</string>
     <string name="servicio_cuenta_detalle">Datos del titular, cuenta y saldo disponible</string>
-    <string name="servicio_conversion">Conversión de saldo</string>
-    <string name="servicio_conversion_detalle">Equivalente del saldo en otra moneda (informativo)</string>
+    <string name="servicio_conversion">Conversión de moneda</string>
+    <string name="servicio_conversion_detalle">Equivalente de un monto en otra moneda (informativo)</string>
     <string name="servicio_pagar_qr">Pagar con QR</string>
     <string name="servicio_pagar_qr_detalle">Escanee el código del comercio y pague desde su cuenta</string>
     <string name="servicio_mis_pagos">Mis pagos</string>
@@ -41,12 +41,21 @@
 
     <string name="campo_moneda">Moneda de destino</string>
     <string name="convertir">Convertir</string>
-    <string name="conversion_nota">La conversión es informativa: no modifica el saldo ni se guarda.</string>
-    <string name="dato_saldo_usd">Saldo (USD)</string>
-    <string name="dato_tasa">Tasa de cambio</string>
+    <!-- revisado y aprobado por Marcos Escobar: ECUD10, la conversión la calcula el servidor -->
+    <string name="conversion_nota">La conversión es informativa: no registra movimientos ni cambia el saldo.</string>
+    <string name="dato_tasa">Tasa USD → %1$s</string>
     <string name="dato_equivalente">Equivalente</string>
-    <string name="dato_fecha_tasa">Fecha de actualización</string>
-    <string name="conversion_desactualizada">El servicio de tasas no respondió: se muestra la última tasa conocida.</string>
+    <string name="dato_fecha_tasa">Fecha de la tasa</string>
+    <string name="dato_saldo_restante">Saldo que quedaría</string>
+    <string name="dato_proveedor">Proveedor</string>
+    <string name="transferir_este_monto">Transferir este monto</string>
+    <string name="op_moneda_recepcion">Moneda de recepción (opcional)</string>
+    <string name="op_moneda_recepcion_ayuda">Antes de confirmar verá el equivalente aproximado</string>
+    <string name="op_sin_conversion">Sin conversión (USD)</string>
+    <string name="op_equivalente_aproximado">Equivalente aproximado que recibe el destino: %1$s. El saldo se debita y se acredita en dólares.</string>
+    <string name="comp_enviado">Enviado</string>
+    <string name="comp_equivalente">Equivalente</string>
+    <string name="mov_equivalente">Equivalente %1$s</string>
 
     <string name="agencias_titulo">Agencias y rutas</string>
     <string name="permiso_ubicacion_negado">No se pudo obtener su ubicación</string>

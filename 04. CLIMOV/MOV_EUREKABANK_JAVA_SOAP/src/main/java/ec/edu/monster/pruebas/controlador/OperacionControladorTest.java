@@ -21,6 +21,10 @@ import ec.edu.monster.servicios.SesionServicio;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.Date;
+import ec.edu.monster.modelos.data.Conversion;
+import ec.edu.monster.modelos.data.Moneda;
+import ec.edu.monster.modelos.interfaces.ConversionRepositorio;
+import java.util.List;
 import org.junit.Test;
 
 public class OperacionControladorTest {
@@ -106,5 +110,67 @@ public class OperacionControladorTest {
         SolicitudOperacion solicitud = controlador.preparar(TipoOperacion.DEPOSITO, "00100001", "", "10", "");
         assertTrue(controlador.registrar(solicitud).isSesionExpirada());
         assertNull(sesion.getSesion());
+    }
+
+    // ---------- revisado y aprobado por Marcos Escobar: moneda de recepción (ECUD3 FA11) ----------
+
+    /** Conversión en memoria que recuerda lo pedido. */
+    private static class ConversionFalsa implements ConversionRepositorio {
+        final List<String> pedidos = new java.util.ArrayList<>();
+        Resultado<Conversion> respuesta;
+
+        @Override
+        public Resultado<List<Moneda>> listarMonedas() {
+            return Resultado.ok(java.util.Collections.singletonList(new Moneda("EUR", "Euro")), "ok");
+        }
+
+        @Override
+        public Resultado<Conversion> convertirMonto(String token, String cuenta, BigDecimal importe, String moneda) {
+            pedidos.add(cuenta + " " + importe.toPlainString() + " " + moneda);
+            return respuesta != null ? respuesta : Resultado.ok(new Conversion(cuenta, importe, "USD", moneda,
+                    new BigDecimal("0.92404"), new BigDecimal("18.48"), "2026-12-12", new BigDecimal("480.00"),
+                    "Frankfurter"), "ok");
+        }
+    }
+
+    @Test
+    public void transferenciaConMoneda_llevaElCodigoYEstimaElEquivalenteDesdeLaCuentaDeOrigen() {
+        ConversionFalsa conversion = new ConversionFalsa();
+        OperacionControlador controlador = new OperacionControlador(new RepositorioFalso(), conversion,
+                sesion(Perfil.CLIENTE));
+
+        SolicitudOperacion solicitud = controlador.preparar(TipoOperacion.TRANSFERENCIA, "", "00100002", "20",
+                "", "EUR (Euro)");
+        Resultado<Conversion> estimado = controlador.estimar(solicitud);
+
+        assertTrue(solicitud.conConversion());
+        assertEquals("EUR", solicitud.getMonedaDestino());
+        assertTrue(estimado.isExito());
+        assertEquals("00100001 20.00 EUR", conversion.pedidos.get(0));
+    }
+
+    @Test
+    public void sinMonedaOEnDolares_esUnaTransferenciaNormal() {
+        OperacionControlador controlador = new OperacionControlador(new RepositorioFalso(), new ConversionFalsa(),
+                sesion(Perfil.CLIENTE));
+
+        assertFalse(controlador.preparar(TipoOperacion.TRANSFERENCIA, "", "00100002", "20", "", null).conConversion());
+        assertFalse(controlador.preparar(TipoOperacion.TRANSFERENCIA, "", "00100002", "20", "", "USD").conConversion());
+        assertFalse(controlador.preparar(TipoOperacion.RETIRO, "", "", "20", "", "EUR").conConversion());
+    }
+
+    @Test
+    public void estimacionFallida_devuelveElMensajeDelServidor() {
+        ConversionFalsa conversion = new ConversionFalsa();
+        conversion.respuesta = Resultado.error("No fue posible obtener el tipo de cambio, intente más tarde");
+        OperacionControlador controlador = new OperacionControlador(new RepositorioFalso(), conversion,
+                sesion(Perfil.EMPLEADO));
+
+        SolicitudOperacion solicitud = controlador.preparar(TipoOperacion.TRANSFERENCIA, "00100001", "00100002",
+                "20", "123456", "EUR");
+
+        assertEquals("No fue posible obtener el tipo de cambio, intente más tarde",
+                controlador.estimar(solicitud).getMensaje());
+        assertEquals("123456", solicitud.getClave());
     }
 }

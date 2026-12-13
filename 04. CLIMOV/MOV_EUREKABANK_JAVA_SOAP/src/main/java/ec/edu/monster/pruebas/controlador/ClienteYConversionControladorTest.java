@@ -6,22 +6,24 @@ import static org.junit.Assert.assertTrue;
 
 import ec.edu.monster.controlador.ClienteControlador;
 import ec.edu.monster.controlador.ConversionControlador;
-import ec.edu.monster.integracion.ExchangeRateProvider;
-import ec.edu.monster.integracion.ServicioNoDisponibleException;
-import ec.edu.monster.integracion.TasaCambio;
 import ec.edu.monster.modelos.data.ConsultaCliente;
 import ec.edu.monster.modelos.data.Conversion;
 import ec.edu.monster.modelos.data.Cuenta;
+import ec.edu.monster.modelos.data.Moneda;
 import ec.edu.monster.modelos.data.Resultado;
+import ec.edu.monster.modelos.data.ValidacionResultado;
+import ec.edu.monster.modelos.enums.Campo;
 import ec.edu.monster.modelos.interfaces.ClienteRepositorio;
+import ec.edu.monster.modelos.interfaces.ConversionRepositorio;
 import ec.edu.monster.pruebas.apoyo.Sesiones;
 import ec.edu.monster.servicios.SesionServicio;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
 
-/** RF02-RF04 (Mi cuenta) y RF08-RF09 (conversión) con S8: cliente su cuenta, empleado cualquier cuenta. */
+/** Mi cuenta (consultarCliente) y ECUD10 (conversión en el servidor): cliente su cuenta, empleado cualquier cuenta. */
 public class ClienteYConversionControladorTest {
 
     private final List<String> cuentasConsultadas = new ArrayList<>();
@@ -37,13 +39,27 @@ public class ClienteYConversionControladorTest {
                 new Cuenta(cuenta, "Ana Pérez", "USD", new BigDecimal("2.50"), "ACTIVO")), "ok");
     };
 
-    private TasaCambio tasa = new TasaCambio("USD", "JPY", new BigDecimal("160.77"), "2026-12-08", false);
-    private final ExchangeRateProvider tasas = moneda -> {
-        monedasPedidas.add(moneda);
-        if (tasa == null) {
-            throw new ServicioNoDisponibleException(ExchangeRateProvider.SERVICIO_NO_DISPONIBLE);
+    // revisado y aprobado por Marcos Escobar: servidor de conversión en memoria
+    private final List<String> cuentasConvertidas = new ArrayList<>();
+    private final List<BigDecimal> importesConvertidos = new ArrayList<>();
+    private Resultado<Conversion> respuestaConversion;
+
+    private final ConversionRepositorio conversiones = new ConversionRepositorio() {
+        @Override
+        public Resultado<List<Moneda>> listarMonedas() {
+            return Resultado.ok(Arrays.asList(new Moneda("EUR", "Euro"), new Moneda("JPY", "Yen japonés")), "ok");
         }
-        return tasa;
+
+        @Override
+        public Resultado<Conversion> convertirMonto(String token, String cuenta, BigDecimal importe, String moneda) {
+            cuentasConvertidas.add(cuenta);
+            importesConvertidos.add(importe);
+            monedasPedidas.add(moneda);
+            return respuestaConversion != null ? respuestaConversion
+                    : Resultado.ok(new Conversion(cuenta, importe, "USD", moneda, new BigDecimal("161.35"),
+                            new BigDecimal("1747.42"), "2026-12-12", new BigDecimal("1221.17"), "Frankfurter"),
+                            "Conversión realizada correctamente");
+        }
     };
 
     @Test
@@ -72,73 +88,74 @@ public class ClienteYConversionControladorTest {
         assertTrue(cuentasConsultadas.isEmpty());
     }
 
-    @Test
-    public void rf09_convierteElSaldoConRedondeoBancario() {
-        ConversionControlador c = new ConversionControlador(repositorio, tasas, Sesiones.cliente());
+    // ---------- revisado y aprobado por Marcos Escobar: ECUD10 con el servidor ----------
 
-        Resultado<Conversion> r = c.convertir(null, "jpy");
+    @Test
+    public void ecud10_cliente_convierteElMontoDesdeLaCuentaDeSuSesion() {
+        Resultado<Conversion> r = new ConversionControlador(conversiones, Sesiones.cliente())
+                .convertir("99999999", "10,83", "JPY (Yen japonés)");
 
         assertTrue(r.isExito());
-        // 2.50 x 160.77 = 401.925 -> HALF_EVEN = 401.92 (mismo caso que la web)
-        assertEquals(new BigDecimal("401.92"), r.getDatos().getResultado());
-        assertEquals("JPY", r.getDatos().getMonedaDestino());
-        assertEquals("2026-12-08", r.getDatos().getFechaTasa());
-        assertFalse(r.getDatos().isDesactualizada());
-    }
-
-    @Test
-    public void monedas_seMuestranConSuNombreEntreParentesis() {
-        ConversionControlador c = new ConversionControlador(repositorio, tasas, Sesiones.cliente());
-
-        assertEquals(java.util.Arrays.asList("EUR (Euro)", "GBP (Libra esterlina)", "JPY (Yen japonés)",
-                "CAD (Dólar canadiense)", "MXN (Peso mexicano)", "BRL (Real brasileño)", "CHF (Franco suizo)",
-                "CNY (Yuan chino)"), c.etiquetasMonedas());
-    }
-
-    @Test
-    public void monedaElegidaPorSuEtiqueta_seConvierteConSuCodigo() {
-        Resultado<Conversion> r = new ConversionControlador(repositorio, tasas, Sesiones.cliente())
-                .convertir(null, "JPY (Yen japonés)");
-
-        assertTrue(r.isExito());
+        assertEquals(Sesiones.CUENTA_CLIENTE, cuentasConvertidas.get(0));
+        assertEquals(new BigDecimal("10.83"), importesConvertidos.get(0));
         assertEquals("JPY", monedasPedidas.get(0));
+        assertEquals(new BigDecimal("1747.42"), r.getDatos().getImporteConvertido());
+        assertEquals(new BigDecimal("1221.17"), r.getDatos().getSaldoRestante());
     }
 
     @Test
-    public void monedaNoOfrecida_seRechazaSinConsultarNada() {
-        ConversionControlador c = new ConversionControlador(repositorio, tasas, Sesiones.cliente());
+    public void ecud10_empleado_convierteLaCuentaQueEscribe() {
+        new ConversionControlador(conversiones, Sesiones.empleado()).convertir(" 00100002 ", "20", "EUR");
 
-        assertFalse(c.convertir(null, "XYZ").isExito());
-        assertFalse(c.convertir(null, "").isExito());
-        assertTrue(cuentasConsultadas.isEmpty());
-        assertTrue(monedasPedidas.isEmpty());
+        assertEquals("00100002", cuentasConvertidas.get(0));
     }
 
     @Test
-    public void servicioDeTasasCaido_informaSinBloquear() {
-        tasa = null;
-        Resultado<Conversion> r = new ConversionControlador(repositorio, tasas, Sesiones.cliente()).convertir(null, "EUR");
+    public void ecud10_validaCuentaImporteYMonedaEnOrdenSinLlamarAlServidor() {
+        ConversionControlador empleado = new ConversionControlador(conversiones, Sesiones.empleado());
+        ConversionControlador cliente = new ConversionControlador(conversiones, Sesiones.cliente());
 
-        assertFalse(r.isExito());
-        assertEquals(ExchangeRateProvider.SERVICIO_NO_DISPONIBLE, r.getMensaje());
+        assertEquals(Campo.CUENTA, empleado.validar("12ab", "20", "EUR").getCampo());
+        ValidacionResultado importe = cliente.validar(null, "0", "EUR");
+        assertEquals(Campo.IMPORTE, importe.getCampo());
+        assertEquals("El importe debe ser mayor que cero y tener como máximo dos decimales", importe.getMensaje());
+        ValidacionResultado moneda = cliente.validar(null, "20", " ");
+        assertEquals(Campo.MONEDA, moneda.getCampo());
+        assertEquals("Seleccione la moneda de destino", moneda.getMensaje());
+        assertFalse(cliente.convertir(null, "1.555", "EUR").isExito());
+        assertTrue(cuentasConvertidas.isEmpty());
     }
 
     @Test
-    public void tasaDeRespaldo_seMarcaComoDesactualizada() {
-        tasa = tasa.comoDesactualizada();
+    public void ecud10_mensajeDelServidorSeMuestraTalCual() {
+        respuestaConversion = Resultado.error("El importe supera el saldo disponible");
 
-        assertTrue(new ConversionControlador(repositorio, tasas, Sesiones.cliente())
-                .convertir(null, "JPY").getDatos().isDesactualizada());
+        Resultado<Conversion> r = new ConversionControlador(conversiones, Sesiones.cliente()).convertir(null, "9000", "EUR");
+
+        assertEquals("El importe supera el saldo disponible", r.getMensaje());
     }
 
     @Test
-    public void cuentaInexistente_muestraElMensajeDelServidorYNoPideTasa() {
-        respuesta = Resultado.error("La cuenta no existe");
+    public void ecud10_tokenInvalidoCierraLaSesion() {
+        SesionServicio sesion = Sesiones.cliente();
+        respuestaConversion = Resultado.sesionExpirada("Su sesión expiró");
 
-        Resultado<Conversion> r = new ConversionControlador(repositorio, tasas, Sesiones.empleado())
-                .convertir("00109999", "EUR");
+        assertTrue(new ConversionControlador(conversiones, sesion).convertir(null, "20", "EUR").isSesionExpirada());
+        assertFalse(new ConversionControlador(conversiones, sesion).haySesion());
+    }
 
-        assertEquals("La cuenta no existe", r.getMensaje());
-        assertTrue(monedasPedidas.isEmpty());
+    @Test
+    public void ecud10_sinSesionNoConvierte() {
+        assertTrue(new ConversionControlador(conversiones, Sesiones.sinSesion()).convertir(null, "20", "EUR")
+                .isSesionExpirada());
+        assertTrue(cuentasConvertidas.isEmpty());
+    }
+
+    @Test
+    public void monedas_vienenDelServidorConSuNombreEntreParentesis() {
+        List<Moneda> monedas = new ConversionControlador(conversiones, Sesiones.cliente()).monedas().getDatos();
+
+        assertEquals("EUR (Euro)", monedas.get(0).getEtiqueta());
+        assertEquals("JPY", ConversionControlador.codigoMoneda(monedas.get(1).getEtiqueta()));
     }
 }

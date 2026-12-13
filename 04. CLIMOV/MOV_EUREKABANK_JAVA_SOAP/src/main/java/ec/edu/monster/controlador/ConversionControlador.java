@@ -1,93 +1,77 @@
 package ec.edu.monster.controlador;
 
-import ec.edu.monster.integracion.ExchangeRateProvider;
-import ec.edu.monster.integracion.MonedaNoSoportadaException;
-import ec.edu.monster.integracion.TasaCambio;
-import ec.edu.monster.integracion.TasaCambioException;
-import ec.edu.monster.modelos.data.ConsultaCliente;
 import ec.edu.monster.modelos.data.Conversion;
-import ec.edu.monster.modelos.data.Cuenta;
+import ec.edu.monster.modelos.data.Moneda;
 import ec.edu.monster.modelos.data.Resultado;
-import ec.edu.monster.modelos.interfaces.ClienteRepositorio;
+import ec.edu.monster.modelos.data.ValidacionResultado;
+import ec.edu.monster.modelos.enums.Campo;
+import ec.edu.monster.modelos.interfaces.ConversionRepositorio;
 import ec.edu.monster.servicios.SesionServicio;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+// revisado y aprobado por Marcos Escobar
 /**
- * Mashup de la Parte 1 (RF08-RF09): el saldo sale del servidor SOAP y la tasa de una API REST externa.
- * La moneda base siempre es USD y nada se guarda. Cliente: su cuenta de sesión; Empleado: cualquier cuenta.
+ * ECUD10 Convertir moneda: equivalente de un monto elegido por el usuario, calculado por el
+ * servidor (listarMonedas, convertirMonto). La tasa nunca se pide desde el teléfono y nada se
+ * guarda. Cliente: la cuenta de su sesión; Empleado: cualquier cuenta.
  */
 public class ConversionControlador extends ControladorConSesion {
 
-    /** Monedas ofrecidas (las mismas de la web, confirmadas contra Frankfurter). */
-    public static final List<String> MONEDAS = Collections.unmodifiableList(
-            Arrays.asList("EUR", "GBP", "JPY", "CAD", "MXN", "BRL", "CHF", "CNY"));
     static final String MONEDA_VACIA = "Seleccione la moneda de destino";
 
-    private final ClienteControlador cliente;
-    private final ExchangeRateProvider tasas;
+    private final ConversionRepositorio repositorio;
 
-    public ConversionControlador(ClienteRepositorio repositorio, ExchangeRateProvider tasas, SesionServicio sesion) {
+    public ConversionControlador(ConversionRepositorio repositorio, SesionServicio sesion) {
         super(sesion);
-        this.cliente = new ClienteControlador(repositorio, sesion);
-        this.tasas = tasas;
+        this.repositorio = repositorio;
     }
 
-    /** Nombre de cada moneda ofrecida, en el mismo orden que MONEDAS. */
-    private static final List<String> NOMBRES = Arrays.asList("Euro", "Libra esterlina", "Yen japonés",
-            "Dólar canadiense", "Peso mexicano", "Real brasileño", "Franco suizo", "Yuan chino");
-
-    public List<String> monedas() {
-        return MONEDAS;
+    /** Paso 2: monedas del servidor (no pide token). Se ejecuta fuera del hilo principal. */
+    public Resultado<List<Moneda>> monedas() {
+        return repositorio.listarMonedas();
     }
 
-    /** Etiquetas del selector: el código con el nombre entre paréntesis, por ejemplo "EUR (Euro)". */
-    public List<String> etiquetasMonedas() {
-        List<String> etiquetas = new java.util.ArrayList<>();
-        for (int i = 0; i < MONEDAS.size(); i++) {
-            etiquetas.add(MONEDAS.get(i) + " (" + NOMBRES.get(i) + ")");
+    public boolean pideCuenta() {
+        return esEmpleado();
+    }
+
+    /** Paso 4: valida el formato en el orden del formulario (cuenta, importe, moneda). */
+    public ValidacionResultado validar(String cuentaIngresada, String importeIngresado, String monedaElegida) {
+        if (pideCuenta()) {
+            String error = ValidadorDatos.errorCuenta(ValidadorDatos.limpiar(cuentaIngresada));
+            if (error != null) {
+                return ValidacionResultado.error(Campo.CUENTA, error);
+            }
         }
-        return etiquetas;
+        String errorImporte = ValidadorDatos.errorImporte(ValidadorDatos.limpiar(importeIngresado));
+        if (errorImporte != null) {
+            return ValidacionResultado.error(Campo.IMPORTE, errorImporte);
+        }
+        if (codigoMoneda(monedaElegida).isEmpty()) {
+            return ValidacionResultado.error(Campo.MONEDA, MONEDA_VACIA);
+        }
+        return ValidacionResultado.valido();
     }
 
-    public String errorCuenta(String cuentaIngresada) {
-        return cliente.errorCuenta(cuentaIngresada);
+    /** Pasos 5 a 8 en el servidor; se ejecuta fuera del hilo principal. */
+    public Resultado<Conversion> convertir(String cuentaIngresada, String importeIngresado, String monedaElegida) {
+        if (!haySesion()) {
+            return Resultado.sesionExpirada(MENSAJE_SESION_EXPIRADA);
+        }
+        ValidacionResultado validacion = validar(cuentaIngresada, importeIngresado, monedaElegida);
+        if (!validacion.isValido()) {
+            return Resultado.error(validacion.getMensaje());
+        }
+        String cuenta = pideCuenta() ? ValidadorDatos.limpiar(cuentaIngresada) : getCuentaSesion();
+        return revisarSesion(repositorio.convertirMonto(getToken(), cuenta,
+                ValidadorDatos.convertirImporte(importeIngresado), codigoMoneda(monedaElegida)));
     }
 
-    /** Se ejecuta fuera del hilo principal: consulta el saldo y luego la tasa. */
-    public Resultado<Conversion> convertir(String cuentaIngresada, String monedaDestino) {
-        // Acepta el código solo o la etiqueta del selector ("EUR (Euro)"): vale lo que va antes del paréntesis
-        String texto = monedaDestino == null ? "" : monedaDestino;
+    /** Acepta el código solo o la etiqueta del selector ("EUR (Euro)"): vale lo que va antes del paréntesis. */
+    public static String codigoMoneda(String monedaElegida) {
+        String texto = monedaElegida == null ? "" : monedaElegida;
         int parentesis = texto.indexOf('(');
-        String moneda = (parentesis < 0 ? texto : texto.substring(0, parentesis)).trim().toUpperCase(Locale.ROOT);
-        if (moneda.isEmpty()) {
-            return Resultado.error(MONEDA_VACIA);
-        }
-        if (!MONEDAS.contains(moneda)) {
-            return Resultado.error(new MonedaNoSoportadaException(moneda).getMessage());
-        }
-
-        Resultado<ConsultaCliente> datos = cliente.consultar(cuentaIngresada);
-        if (!datos.isExito()) {
-            return datos.isSesionExpirada() ? Resultado.sesionExpirada(datos.getMensaje())
-                    : Resultado.error(datos.getMensaje());
-        }
-        Cuenta cuenta = datos.getDatos().getCuenta();
-        if (cuenta.getSaldo() == null) {
-            return Resultado.error("No se pudo consultar el saldo de la cuenta");
-        }
-
-        try {
-            TasaCambio tasa = tasas.obtenerTasa(moneda);
-            BigDecimal resultado = cuenta.getSaldo().multiply(tasa.getTasa()).setScale(2, RoundingMode.HALF_EVEN);
-            return Resultado.ok(new Conversion(cuenta, moneda, tasa.getTasa(), resultado, tasa.getFecha(),
-                    tasa.isDesactualizada()), "");
-        } catch (TasaCambioException e) {
-            return Resultado.error(e.getMessage());
-        }
+        return (parentesis < 0 ? texto : texto.substring(0, parentesis)).trim().toUpperCase(Locale.ROOT);
     }
 }

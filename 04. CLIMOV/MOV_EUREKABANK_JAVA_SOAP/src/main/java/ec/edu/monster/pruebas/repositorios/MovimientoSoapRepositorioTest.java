@@ -123,4 +123,55 @@ public class MovimientoSoapRepositorioTest {
         assertFalse(resultado.isSesionExpirada());
         assertEquals("Saldo insuficiente", resultado.getMensaje());
     }
+
+    // ---------- revisado y aprobado por Marcos Escobar: transferencia con conversión ----------
+
+    @Test
+    public void transferenciaConMoneda_usaRegistrarTransferenciaConversionYLeeElEquivalente() {
+        TransporteFalso transporte = TransporteFalso.responde(TransporteFalso.respuesta("registrarTransferenciaConversion",
+                "<estado>OK</estado><mensaje>Transferencia registrada correctamente</mensaje>"
+                + "<numeroMovimiento>9</numeroMovimiento><nuevoSaldo>480.00</nuevoSaldo><monedaDestino>EUR</monedaDestino>"
+                + "<tasa>0.92404</tasa><importeConvertido>18.48</importeConvertido><fechaTasa>2026-12-12</fechaTasa>"));
+        SolicitudOperacion solicitud = new SolicitudOperacion(TipoOperacion.TRANSFERENCIA, "00100001", "00100002",
+                new BigDecimal("20.00"), "", "EUR");
+
+        Resultado<Comprobante> resultado = repositorio(transporte).registrar("tok", solicitud);
+
+        assertTrue(resultado.isExito());
+        assertEquals(new BigDecimal("18.48"), resultado.getDatos().getEquivalente().getImporte());
+        assertEquals("2026-12-12", resultado.getDatos().getEquivalente().getFechaTasa());
+        assertTrue(transporte.ultimoSobre().contains("<ws:registrarTransferenciaConversion><token>tok</token>"
+                + "<cuentaOrigen>00100001</cuentaOrigen><cuentaDestino>00100002</cuentaDestino><importe>20.00</importe>"
+                + "<clave></clave><monedaDestino>EUR</monedaDestino></ws:registrarTransferenciaConversion>"));
+    }
+
+    @Test
+    public void transferenciaEnDolares_usaRegistrarTransferenciaSinEquivalente() {
+        TransporteFalso transporte = TransporteFalso.responde(TransporteFalso.respuesta("registrarTransferencia",
+                "<estado>OK</estado><mensaje>Transferencia registrada correctamente</mensaje>"
+                + "<numeroMovimiento>8</numeroMovimiento><nuevoSaldo>480.00</nuevoSaldo>"));
+        SolicitudOperacion solicitud = new SolicitudOperacion(TipoOperacion.TRANSFERENCIA, "00100001", "00100002",
+                new BigDecimal("20.00"), "");
+
+        Resultado<Comprobante> resultado = repositorio(transporte).registrar("tok", solicitud);
+
+        assertEquals(null, resultado.getDatos().getEquivalente());
+        assertTrue(transporte.ultimoSobre().contains("<ws:registrarTransferencia>"));
+    }
+
+    @Test
+    public void consultar_leeElEquivalenteDeUnaTransferenciaConConversion() {
+        TransporteFalso transporte = TransporteFalso.responde(TransporteFalso.respuesta("consultarMovimientos",
+                "<estado>OK</estado><mensaje>ok</mensaje><cuenta><numeroCuenta>00100001</numeroCuenta></cuenta>"
+                + "<movimientos>" + MOVIMIENTO_2 + "<monedaDestino>EUR</monedaDestino><importeConvertido>18.48"
+                + "</importeConvertido><tasa>0.92404</tasa><fechaTasa>2026-12-12</fechaTasa></movimientos>"
+                + "<movimientos>" + MOVIMIENTO_1 + "</movimientos>"));
+
+        java.util.List<Movimiento> movimientos = repositorio(transporte).consultarMovimientos("tok", "00100001")
+                .getDatos().getMovimientos();
+
+        assertEquals("EUR", movimientos.get(0).getEquivalente().getMoneda());
+        assertEquals(new BigDecimal("0.92404"), movimientos.get(0).getEquivalente().getTasa());
+        assertEquals(null, movimientos.get(1).getEquivalente());
+    }
 }

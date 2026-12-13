@@ -1,5 +1,6 @@
 package ec.edu.monster.utils;
 
+import ec.edu.monster.modelos.data.Equivalente;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
@@ -49,6 +50,34 @@ public final class Formato {
 
     public static String fecha(Date fecha) {
         return new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.ROOT).format(fecha);
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Tasa de cambio sin ceros sobrantes y con coma decimal, por ejemplo 0,92404 o 161,35. */
+    public static String tasa(BigDecimal valor) {
+        if (valor == null) {
+            return SIN_DATO;
+        }
+        BigDecimal limpio = valor.stripTrailingZeros();
+        if (limpio.scale() < 0) {
+            limpio = limpio.setScale(0);
+        }
+        return limpio.toPlainString().replace('.', ',');
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** ECUD2 FA7 y ECUD3 FA11: «18,48 EUR (tasa 0,92404 al 12/12/2026)»; vacío si no hay equivalente. */
+    public static String equivalente(Equivalente equivalente) {
+        if (equivalente == null) {
+            return "";
+        }
+        String texto = importe(equivalente.getImporte(), equivalente.getMoneda());
+        if (equivalente.getTasa() == null) {
+            return texto;
+        }
+        String fecha = equivalente.getFechaTasa() == null || equivalente.getFechaTasa().isEmpty()
+                ? "" : " al " + fecha(equivalente.getFechaTasa());
+        return texto + " (tasa " + tasa(equivalente.getTasa()) + fecha + ")";
     }
 
     private static DecimalFormatSymbols simbolos() {

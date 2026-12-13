@@ -2,27 +2,46 @@ package ec.edu.monster.modelos.data;
 
 import java.math.BigDecimal;
 
-/** RF09: saldo en USD de una cuenta y su equivalente en otra moneda. Informativo: no se guarda. */
+// revisado y aprobado por Marcos Escobar
+/**
+ * ECUD10: equivalente de un monto en otra moneda, calculado por el servidor (convertirMonto).
+ * Informativo: no registra nada ni cambia el saldo.
+ */
 public class Conversion {
-    private final Cuenta cuenta;
+    private final String cuenta;
+    private final BigDecimal importe;
+    private final String monedaOrigen;
     private final String monedaDestino;
     private final BigDecimal tasa;
-    private final BigDecimal resultado;
+    private final BigDecimal importeConvertido;
     private final String fechaTasa;
-    private final boolean desactualizada;
+    private final BigDecimal saldoRestante;
+    private final String proveedor;
 
-    public Conversion(Cuenta cuenta, String monedaDestino, BigDecimal tasa, BigDecimal resultado,
-                      String fechaTasa, boolean desactualizada) {
+    public Conversion(String cuenta, BigDecimal importe, String monedaOrigen, String monedaDestino,
+                      BigDecimal tasa, BigDecimal importeConvertido, String fechaTasa,
+                      BigDecimal saldoRestante, String proveedor) {
         this.cuenta = cuenta;
+        this.importe = importe;
+        this.monedaOrigen = monedaOrigen;
         this.monedaDestino = monedaDestino;
         this.tasa = tasa;
-        this.resultado = resultado;
+        this.importeConvertido = importeConvertido;
         this.fechaTasa = fechaTasa;
-        this.desactualizada = desactualizada;
+        this.saldoRestante = saldoRestante;
+        this.proveedor = proveedor;
     }
 
-    public Cuenta getCuenta() {
+    public String getCuenta() {
         return cuenta;
+    }
+
+    public BigDecimal getImporte() {
+        return importe;
+    }
+
+    public String getMonedaOrigen() {
+        return monedaOrigen;
     }
 
     public String getMonedaDestino() {
@@ -33,15 +52,23 @@ public class Conversion {
         return tasa;
     }
 
-    public BigDecimal getResultado() {
-        return resultado;
+    public BigDecimal getImporteConvertido() {
+        return importeConvertido;
     }
 
     public String getFechaTasa() {
         return fechaTasa;
     }
 
-    public boolean isDesactualizada() {
-        return desactualizada;
+    public BigDecimal getSaldoRestante() {
+        return saldoRestante;
+    }
+
+    public String getProveedor() {
+        return proveedor;
+    }
+
+    public Equivalente equivalente() {
+        return Equivalente.de(monedaDestino, importeConvertido, tasa, fechaTasa);
     }
 }

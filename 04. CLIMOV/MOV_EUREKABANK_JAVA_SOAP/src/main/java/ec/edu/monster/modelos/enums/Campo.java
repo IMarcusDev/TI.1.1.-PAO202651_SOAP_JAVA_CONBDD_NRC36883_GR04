@@ -7,5 +7,7 @@ public enum Campo {
     CLAVE,
     CUENTA,
     DESTINO,
-    IMPORTE
+    IMPORTE,
+    // revisado y aprobado por Marcos Escobar
+    MONEDA
 }

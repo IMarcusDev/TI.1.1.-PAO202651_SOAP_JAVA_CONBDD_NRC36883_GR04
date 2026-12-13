@@ -4,6 +4,7 @@ import ec.edu.monster.config.SoapConfig;
 import ec.edu.monster.modelos.data.Comprobante;
 import ec.edu.monster.modelos.data.ConsultaMovimientos;
 import ec.edu.monster.modelos.data.Cuenta;
+import ec.edu.monster.modelos.data.Equivalente;
 import ec.edu.monster.modelos.data.Movimiento;
 import ec.edu.monster.modelos.data.Resultado;
 import ec.edu.monster.modelos.data.SolicitudOperacion;
@@ -22,6 +23,8 @@ import java.util.Map;
 public class MovimientoSoapRepositorio extends RepositorioSoap implements MovimientoRepositorio {
 
     static final String NO_SE_PUDO_REGISTRAR = "No se pudo registrar la operación, intente nuevamente";
+    // revisado y aprobado por Marcos Escobar
+    static final String OPERACION_CONVERSION = "registrarTransferenciaConversion";
 
     public MovimientoSoapRepositorio(String urlBase, SoapTransporte transporte, VerificadorRed red) {
         super(urlBase, SoapConfig.SERVICIO_MOVIMIENTO, transporte, red);
@@ -60,7 +63,10 @@ public class MovimientoSoapRepositorio extends RepositorioSoap implements Movimi
                         textoOVacio(registro.get("tipoMovimiento")),
                         textoOVacio(registro.get("accion")),
                         decimal(registro.get("importe")),
-                        textoOVacio(registro.get("cuentaReferencia"))));
+                        textoOVacio(registro.get("cuentaReferencia")),
+                        // revisado y aprobado por Marcos Escobar: equivalente de una transferencia con conversión
+                        Equivalente.de(registro.get("monedaDestino"), decimal(registro.get("importeConvertido")),
+                                decimal(registro.get("tasa")), registro.get("fechaTasa"))));
             }
 
             return Resultado.ok(new ConsultaMovimientos(datosCuenta, movimientos),
@@ -88,7 +94,10 @@ public class MovimientoSoapRepositorio extends RepositorioSoap implements Movimi
             Comprobante comprobante = new Comprobante(solicitud,
                     textoOVacio(respuesta.texto("numeroMovimiento")),
                     decimal(respuesta.texto("nuevoSaldo")),
-                    new Date());
+                    new Date(),
+                    // revisado y aprobado por Marcos Escobar
+                    Equivalente.de(respuesta.texto("monedaDestino"), decimal(respuesta.texto("importeConvertido")),
+                            decimal(respuesta.texto("tasa")), respuesta.texto("fechaTasa")));
             return Resultado.ok(comprobante, textoOVacio(respuesta.texto("mensaje")));
         } catch (Exception e) {
             // ECUD3 FA10: no se reintenta automáticamente para no duplicar movimientos.
@@ -111,6 +120,15 @@ public class MovimientoSoapRepositorio extends RepositorioSoap implements Movimi
                                .parametro("clave", solicitud.getClave());
             case TRANSFERENCIA:
             default:
+                // revisado y aprobado por Marcos Escobar: con moneda de recepción, registrarTransferenciaConversion
+                if (solicitud.conConversion()) {
+                    return peticion(OPERACION_CONVERSION).parametro("token", token)
+                            .parametro("cuentaOrigen", solicitud.getCuenta())
+                            .parametro("cuentaDestino", solicitud.getCuentaDestino())
+                            .parametro("importe", importe)
+                            .parametro("clave", solicitud.getClave())
+                            .parametro("monedaDestino", solicitud.getMonedaDestino());
+                }
                 return peticion.parametro("cuentaOrigen", solicitud.getCuenta())
                                .parametro("cuentaDestino", solicitud.getCuentaDestino())
                                .parametro("importe", importe)

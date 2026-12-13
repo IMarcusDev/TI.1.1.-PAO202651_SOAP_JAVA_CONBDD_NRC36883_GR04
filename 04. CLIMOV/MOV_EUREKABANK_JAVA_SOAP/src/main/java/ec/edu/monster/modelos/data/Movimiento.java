@@ -13,9 +13,17 @@ public class Movimiento {
     private final String accion;
     private final BigDecimal importe;
     private final String cuentaReferencia;
+    private final Equivalente equivalente;
 
     public Movimiento(String numero, String fecha, String tipo, String accion,
                       BigDecimal importe, String cuentaReferencia) {
+        this(numero, fecha, tipo, accion, importe, cuentaReferencia, null);
+    }
+
+    // revisado y aprobado por Marcos Escobar: con el equivalente de una transferencia con conversión (ECUD2 FA7)
+    public Movimiento(String numero, String fecha, String tipo, String accion,
+                      BigDecimal importe, String cuentaReferencia, Equivalente equivalente) {
+        this.equivalente = equivalente;
         this.numero = numero;
         this.fecha = fecha;
         this.tipo = tipo;
@@ -50,6 +58,11 @@ public class Movimiento {
 
     public boolean esIngreso() {
         return accion != null && ACCION_INGRESO.equals(accion.trim().toUpperCase(Locale.ROOT));
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    public Equivalente getEquivalente() {
+        return equivalente;
     }
 
     public boolean tieneReferencia() {

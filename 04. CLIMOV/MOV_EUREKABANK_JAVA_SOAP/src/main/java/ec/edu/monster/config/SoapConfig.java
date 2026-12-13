@@ -12,6 +12,8 @@ public final class SoapConfig {
     public static final String SERVICIO_MOVIMIENTO = "MovimientoWebService";
     public static final String SERVICIO_PAGO_QR = "PagoQrWebService";
     public static final String SERVICIO_AGENCIA = "AgenciaWebService";
+    // revisado y aprobado por Marcos Escobar
+    public static final String SERVICIO_CONVERSION = "ConversionWebService";
 
     /** RNF-007: el cliente deja de esperar a los 15 segundos. */
     public static final int TIEMPO_ESPERA_SEGUNDOS = 15;

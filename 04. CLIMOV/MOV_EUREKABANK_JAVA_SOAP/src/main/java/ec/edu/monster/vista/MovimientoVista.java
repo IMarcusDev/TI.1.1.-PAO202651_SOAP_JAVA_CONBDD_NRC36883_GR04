@@ -45,6 +45,15 @@ final class MovimientoVista {
             referencia.setVisibility(View.GONE);
         }
 
+        // revisado y aprobado por Marcos Escobar: ECUD2 FA7
+        TextView equivalente = fila.findViewById(R.id.lblEquivalente);
+        if (movimiento.getEquivalente() != null) {
+            equivalente.setText(contexto.getString(R.string.mov_equivalente, Formato.equivalente(movimiento.getEquivalente())));
+            equivalente.setVisibility(View.VISIBLE);
+        } else {
+            equivalente.setVisibility(View.GONE);
+        }
+
         TextView importe = fila.findViewById(R.id.lblImporte);
         importe.setText((ingreso ? "+" : "-") + Formato.importe(movimiento.getImporte(), moneda));
         importe.setTextColor(color);

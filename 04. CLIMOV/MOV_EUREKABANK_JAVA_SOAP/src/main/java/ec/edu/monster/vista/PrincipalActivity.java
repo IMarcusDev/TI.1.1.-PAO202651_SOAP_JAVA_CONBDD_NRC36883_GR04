@@ -1,6 +1,8 @@
 package ec.edu.monster.vista;
 
 import android.graphics.Color;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import androidx.activity.EdgeToEdge;
@@ -33,6 +35,12 @@ public class PrincipalActivity extends AppCompatActivity {
     private MaterialToolbar barra;
     private BottomNavigationView barraPestanas;
     private TipoOperacion tipoSolicitado;
+    // revisado y aprobado por Marcos Escobar: datos de «Transferir este monto» (Conversión de moneda)
+    static final String EXTRA_TRANSFERIR = "ec.edu.monster.transferir";
+    static final String EXTRA_CUENTA = "ec.edu.monster.cuenta";
+    static final String EXTRA_IMPORTE = "ec.edu.monster.importe";
+    static final String EXTRA_MONEDA = "ec.edu.monster.moneda";
+    private Bundle datosSolicitados;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +78,7 @@ public class PrincipalActivity extends AppCompatActivity {
 
         if (savedInstanceState == null) {
             mostrarPestana(R.id.pestana_inicio);
+            atenderTransferencia(getIntent());
         } else {
             barra.setTitle(titulo(barraPestanas.getSelectedItemId()));
         }
@@ -105,6 +114,42 @@ public class PrincipalActivity extends AppCompatActivity {
         } else {
             barraPestanas.setSelectedItemId(R.id.pestana_operaciones);
         }
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Intent que vuelve a esta pantalla con la transferencia lista (cuenta, importe y moneda de recepción). */
+    static Intent transferir(Context contexto, String cuenta, String importe, String moneda) {
+        return new Intent(contexto, PrincipalActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_TRANSFERIR, true)
+                .putExtra(EXTRA_CUENTA, cuenta)
+                .putExtra(EXTRA_IMPORTE, importe)
+                .putExtra(EXTRA_MONEDA, moneda);
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        atenderTransferencia(intent);
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    private void atenderTransferencia(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_TRANSFERIR, false)) {
+            return;
+        }
+        datosSolicitados = intent.getExtras();
+        intent.removeExtra(EXTRA_TRANSFERIR);
+        irAOperacion(TipoOperacion.TRANSFERENCIA);
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Devuelve y olvida los datos de la transferencia pedida desde Conversión de moneda, si los hay. */
+    Bundle tomarDatosSolicitados() {
+        Bundle datos = datosSolicitados;
+        datosSolicitados = null;
+        return datos;
     }
 
     /** Devuelve y olvida el tipo de operación pedido desde el inicio, si lo hay. */

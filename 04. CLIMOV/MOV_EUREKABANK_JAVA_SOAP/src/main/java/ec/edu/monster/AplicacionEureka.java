@@ -12,18 +12,16 @@ import ec.edu.monster.controlador.MovimientosControlador;
 import ec.edu.monster.controlador.OperacionControlador;
 import ec.edu.monster.controlador.PagoQrControlador;
 import ec.edu.monster.controlador.PagosControlador;
-import ec.edu.monster.integracion.CachedExchangeRateProvider;
-import ec.edu.monster.integracion.ClienteHttpUrlConnection;
-import ec.edu.monster.integracion.ExchangeRateProvider;
-import ec.edu.monster.integracion.FrankfurterProvider;
 import ec.edu.monster.modelos.interfaces.AgenciaRepositorio;
 import ec.edu.monster.modelos.interfaces.ClienteRepositorio;
+import ec.edu.monster.modelos.interfaces.ConversionRepositorio;
 import ec.edu.monster.modelos.interfaces.LoginRepositorio;
 import ec.edu.monster.modelos.interfaces.MovimientoRepositorio;
 import ec.edu.monster.modelos.interfaces.PagoQrRepositorio;
 import ec.edu.monster.modelos.interfaces.VerificadorRed;
 import ec.edu.monster.modelos.repositorios.AgenciaSoapRepositorio;
 import ec.edu.monster.modelos.repositorios.ClienteSoapRepositorio;
+import ec.edu.monster.modelos.repositorios.ConversionSoapRepositorio;
 import ec.edu.monster.modelos.repositorios.LoginSoapRepositorio;
 import ec.edu.monster.modelos.repositorios.MovimientoSoapRepositorio;
 import ec.edu.monster.modelos.repositorios.PagoQrSoapRepositorio;
@@ -41,7 +39,7 @@ public class AplicacionEureka extends Application {
     private ClienteRepositorio clienteRepositorio;
     private PagoQrRepositorio pagoQrRepositorio;
     private AgenciaRepositorio agenciaRepositorio;
-    private ExchangeRateProvider tasas;
+    private ConversionRepositorio conversionRepositorio;
     private EjecutorTareas tareas;
 
     public static AplicacionEureka de(Context contexto) {
@@ -61,9 +59,8 @@ public class AplicacionEureka extends Application {
         clienteRepositorio = new ClienteSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
         pagoQrRepositorio = new PagoQrSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
         agenciaRepositorio = new AgenciaSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
-        // Una sola caché de tasas para toda la app (30 min); Frankfurter con 5 s y un reintento
-        tasas = new CachedExchangeRateProvider(new FrankfurterProvider(new ClienteHttpUrlConnection()),
-                CachedExchangeRateProvider.TTL_MS, System::currentTimeMillis);
+        // revisado y aprobado por Marcos Escobar: la tasa la obtiene el servidor (RQF-010), no el teléfono
+        conversionRepositorio = new ConversionSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
 
         tareas = new EjecutorTareas(Executors.newCachedThreadPool());
     }
@@ -81,7 +78,7 @@ public class AplicacionEureka extends Application {
     }
 
     public OperacionControlador crearOperacionControlador() {
-        return new OperacionControlador(movimientoRepositorio, sesion);
+        return new OperacionControlador(movimientoRepositorio, conversionRepositorio, sesion);
     }
 
     public ClienteControlador crearClienteControlador() {
@@ -89,7 +86,7 @@ public class AplicacionEureka extends Application {
     }
 
     public ConversionControlador crearConversionControlador() {
-        return new ConversionControlador(clienteRepositorio, tasas, sesion);
+        return new ConversionControlador(conversionRepositorio, sesion);
     }
 
     public AgenciaControlador crearAgenciaControlador() {

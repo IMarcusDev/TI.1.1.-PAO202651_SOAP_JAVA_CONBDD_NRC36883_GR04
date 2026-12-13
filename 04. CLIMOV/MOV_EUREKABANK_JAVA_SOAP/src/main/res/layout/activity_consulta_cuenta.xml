@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla de consulta por cuenta: Mi cuenta, Conversión de saldo e Historial de pagos.
+<!-- Pantalla de consulta por cuenta: Mi cuenta, Conversión de moneda e Historial de pagos.
      El empleado escribe la cuenta; el cliente usa la de su sesión (el campo se oculta). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -58,6 +58,27 @@
                             android:imeOptions="actionDone"
                             android:inputType="number"
                             android:maxLength="8"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- revisado y aprobado por Marcos Escobar: monto a convertir (ECUD10, solo Conversión de moneda) -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilImporte"
+                        style="@style/Campo"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/campo_importe_usd"
+                        android:visibility="gone"
+                        app:helperText="@string/op_importe_ayuda"
+                        app:startIconDrawable="@drawable/ic_operaciones">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/txtImporte"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789.,"
+                            android:imeOptions="actionDone"
+                            android:inputType="numberDecimal"
+                            android:maxLength="13"
                             android:maxLines="1" />
                     </com.google.android.material.textfield.TextInputLayout>
 

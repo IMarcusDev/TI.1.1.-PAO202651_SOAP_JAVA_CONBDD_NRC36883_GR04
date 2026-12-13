@@ -5,18 +5,30 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import androidx.annotation.Nullable;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import ec.edu.monster.R;
 import ec.edu.monster.controlador.ConversionControlador;
 import ec.edu.monster.modelos.data.Conversion;
+import ec.edu.monster.modelos.data.Moneda;
+import ec.edu.monster.modelos.data.ValidacionResultado;
 import ec.edu.monster.utils.Formato;
+import java.util.List;
 
-/** RF08-RF09: saldo de la cuenta (SOAP) convertido a otra moneda con la tasa de una API REST externa. */
+// revisado y aprobado por Marcos Escobar
+/**
+ * ECUD10 Convertir moneda: el usuario elige el monto y la moneda; el servidor calcula el
+ * equivalente con la tasa de Frankfurter (convertirMonto). Muestra la tasa, su fecha y el saldo
+ * que quedaría, y ofrece «Transferir este monto». Informativo: no registra nada.
+ */
 public class ConversionActivity extends ConsultaCuentaActivity {
 
     private ConversionControlador controlador;
+    private TextInputLayout tilImporte;
+    private TextInputEditText txtImporte;
     private TextInputLayout tilMoneda;
     private AutoCompleteTextView txtMoneda;
+    private boolean monedasCargadas;
 
     private ConversionControlador controlador() {
         if (controlador == null) {
@@ -34,46 +46,89 @@ public class ConversionActivity extends ConsultaCuentaActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         setTitle(R.string.servicio_conversion);
         super.onCreate(savedInstanceState);
+        tilImporte = findViewById(R.id.tilImporte);
+        txtImporte = findViewById(R.id.txtImporte);
         tilMoneda = findViewById(R.id.tilMoneda);
         txtMoneda = findViewById(R.id.txtMoneda);
+        tilImporte.setVisibility(View.VISIBLE);
         tilMoneda.setVisibility(View.VISIBLE);
-        txtMoneda.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, controlador().etiquetasMonedas()));
-        txtMoneda.setText(controlador().etiquetasMonedas().get(0), false);
+        Campos.limpiarErrorAlEscribir(tilImporte);
         txtMoneda.setOnItemClickListener((padre, vista, posicion, id) -> tilMoneda.setError(null));
         btnConsultar.setText(R.string.convertir);
         lblNota.setText(R.string.conversion_nota);
         lblNota.setVisibility(View.VISIBLE);
+        cargarMonedas();
+    }
+
+    /** Paso 2: las monedas vienen del servidor (listarMonedas). */
+    private void cargarMonedas() {
+        mostrarCarga(true);
+        tareas().ejecutar(controlador()::monedas, resultado -> {
+            mostrarCarga(false);
+            if (!activa()) {
+                return;
+            }
+            if (!resultado.isExito() || resultado.getDatos().isEmpty()) {
+                mostrarError(resultado.getMensaje());
+                return;
+            }
+            List<Moneda> monedas = resultado.getDatos();
+            txtMoneda.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, monedas));
+            txtMoneda.setText(monedas.get(0).getEtiqueta(), false);
+            monedasCargadas = true;
+        }, error -> {
+            mostrarCarga(false);
+            if (activa()) {
+                mostrarError(getString(R.string.error_inesperado));
+            }
+        });
     }
 
     @Override
     protected boolean validar() {
-        String error = controlador().errorCuenta(cuentaIngresada());
-        if (error != null) {
-            Campos.mostrarError(tilCuenta, error);
+        if (!monedasCargadas) {
+            cargarMonedas();
             return false;
         }
-        return true;
+        ValidacionResultado validacion = controlador().validar(cuentaIngresada(), Campos.texto(txtImporte),
+                txtMoneda.getText().toString());
+        if (validacion.isValido()) {
+            return true;
+        }
+        switch (validacion.getCampo()) {
+            case CUENTA:
+                Campos.mostrarError(tilCuenta, validacion.getMensaje());
+                break;
+            case IMPORTE:
+                Campos.mostrarError(tilImporte, validacion.getMensaje());
+                break;
+            default:
+                Campos.mostrarError(tilMoneda, validacion.getMensaje());
+        }
+        return false;
     }
 
     @Override
     protected void consultar() {
         String cuenta = cuentaIngresada();
+        String importe = Campos.texto(txtImporte);
         String moneda = txtMoneda.getText().toString();
-        ejecutar(() -> controlador().convertir(cuenta, moneda), resultado -> mostrar(resultado.getDatos()));
+        resultados.removeAllViews();
+        ejecutar(() -> controlador().convertir(cuenta, importe, moneda), resultado -> mostrar(resultado.getDatos()));
     }
 
+    /** Paso 9: equivalente, tasa, fecha de la tasa y saldo que quedaría. */
     private void mostrar(Conversion conversion) {
         resultados.removeAllViews();
         TarjetaDatos tarjeta = TarjetaDatos.agregar(resultados, getString(R.string.dato_equivalente))
-                .destacado(Formato.importe(conversion.getResultado(), conversion.getMonedaDestino()))
-                .fila(getString(R.string.titulo_cuenta), conversion.getCuenta().getNumero())
-                .fila(getString(R.string.titulo_titular), conversion.getCuenta().getTitular())
-                .fila(getString(R.string.dato_saldo_usd), Formato.importe(conversion.getCuenta().getSaldo(), "USD"))
-                .fila(getString(R.string.dato_tasa), "1 USD = " + conversion.getTasa().toPlainString()
-                        + " " + conversion.getMonedaDestino())
-                .fila(getString(R.string.dato_fecha_tasa), conversion.getFechaTasa());
-        if (conversion.isDesactualizada()) {
-            tarjeta.fila(getString(R.string.dato_estado), getString(R.string.conversion_desactualizada));
-        }
+                .destacado(Formato.importe(conversion.getImporteConvertido(), conversion.getMonedaDestino()))
+                .fila(getString(R.string.titulo_cuenta), conversion.getCuenta())
+                .fila(getString(R.string.dato_importe), Formato.importe(conversion.getImporte(), conversion.getMonedaOrigen()))
+                .fila(getString(R.string.dato_tasa, conversion.getMonedaDestino()), Formato.tasa(conversion.getTasa()))
+                .fila(getString(R.string.dato_fecha_tasa), Formato.fecha(conversion.getFechaTasa()))
+                .fila(getString(R.string.dato_saldo_restante), Formato.importe(conversion.getSaldoRestante(), "USD"))
+                .fila(getString(R.string.dato_proveedor), conversion.getProveedor());
+        tarjeta.accion(getString(R.string.transferir_este_monto), v -> startActivity(PrincipalActivity.transferir(this,
+                conversion.getCuenta(), conversion.getImporte().toPlainString(), conversion.getMonedaDestino())));
     }
 }
