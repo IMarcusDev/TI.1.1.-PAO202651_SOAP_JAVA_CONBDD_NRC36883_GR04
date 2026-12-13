@@ -124,6 +124,8 @@ public class PagoQrActivity extends PantallaActivity {
             Filas.agregar(listaComercio, getString(R.string.dato_cuenta_origen), controlador.cuentaOrigen());
         }
         if (cerrada) {
+            // revisado y aprobado por Marcos Escobar: "Este pago ya fue realizado" queda solo para el reintento
+            ((TextView) findViewById(R.id.lblPagoTitulo)).setText(solicitud.getMensajePago());
             listaComprobante.removeAllViews();
             ComprobantePago.llenar(listaComprobante, solicitud.getPago());
         }

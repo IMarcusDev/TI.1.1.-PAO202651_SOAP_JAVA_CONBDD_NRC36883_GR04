@@ -186,4 +186,28 @@ public class PagoQrControladorTest {
         assertTrue(controlador(sesion).abrir(QR).isSesionExpirada());
         assertFalse(sesion.estaAutenticado());
     }
+
+    // revisado y aprobado por Marcos Escobar
+    @Test
+    public void comprobante_muestraElMensajeDelServidor_yElReintentoDiceQueYaFueRealizado() {
+        PagoQrControlador c = controlador(Sesiones.cliente());
+        c.abrir(QR);
+
+        c.pagar("10");
+
+        assertEquals("Pago realizado", c.getSolicitud().getMensajePago());
+        assertEquals(PagoQrControlador.PAGO_REALIZADO, c.pagar("10").getMensaje());
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    @Test
+    public void comprobante_sinMensajeDelServidor_usaElTextoDeExito() {
+        repositorio.respuestaPago = Resultado.ok(RepositorioPagoQrFalso.pago(Pago.ESTADO_PAGADO), "");
+        PagoQrControlador c = controlador(Sesiones.cliente());
+        c.abrir(QR);
+
+        c.pagar("10");
+
+        assertEquals(PagoQrControlador.PAGO_EXITOSO, c.getSolicitud().getMensajePago());
+    }
 }

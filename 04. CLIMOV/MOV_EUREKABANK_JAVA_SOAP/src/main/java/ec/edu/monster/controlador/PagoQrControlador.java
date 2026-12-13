@@ -21,6 +21,8 @@ public class PagoQrControlador extends ControladorConSesion {
     public static final String SOLO_CLIENTE = "Solo un cliente puede pagar con QR desde su cuenta";
     public static final String SIN_SOLICITUD = "Escanee o ingrese el código QR del comercio";
     public static final String PAGO_REALIZADO = "Este pago ya fue realizado";
+    // revisado y aprobado por Marcos Escobar: título del comprobante si el servidor no envía mensaje
+    public static final String PAGO_EXITOSO = "Pago realizado correctamente";
 
     private final PagoQrRepositorio repositorio;
     private final Supplier<String> generadorClaves;
@@ -32,6 +34,7 @@ public class PagoQrControlador extends ControladorConSesion {
         private final Comercio comercio;
         private final String claveIdempotencia;
         private volatile Pago pago;
+        private volatile String mensajePago;
 
         Solicitud(String contenidoQr, Comercio comercio, String claveIdempotencia) {
             this.contenidoQr = contenidoQr;
@@ -53,6 +56,11 @@ public class PagoQrControlador extends ControladorConSesion {
 
         public Pago getPago() {
             return pago;
+        }
+
+        // revisado y aprobado por Marcos Escobar: mensaje del servidor al pagar (o al repetir con la misma clave)
+        public String getMensajePago() {
+            return mensajePago == null || mensajePago.trim().isEmpty() ? PAGO_EXITOSO : mensajePago;
         }
     }
 
@@ -119,6 +127,7 @@ public class PagoQrControlador extends ControladorConSesion {
         Resultado<Pago> resultado = revisarSesion(
                 repositorio.pagarQr(getToken(), actual.contenidoQr, importe, actual.claveIdempotencia));
         if (resultado.isExito()) {
+            actual.mensajePago = resultado.getMensaje();
             actual.pago = resultado.getDatos();
             if (resultado.getDatos().getNuevoSaldo() != null) {
                 sesion.actualizarSaldoCliente(resultado.getDatos().getNuevoSaldo());

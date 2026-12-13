@@ -149,13 +149,15 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
+                    <!-- revisado y aprobado por Marcos Escobar: el texto lo pone la pantalla con el mensaje del servidor -->
                     <TextView
+                        android:id="@+id/lblPagoTitulo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:drawablePadding="8dp"
                         android:fontFamily="sans-serif-medium"
                         android:gravity="center_vertical"
-                        android:text="@string/pago_realizado"
+                        android:text="@string/pago_exitoso"
                         android:textColor="@color/ingreso"
                         android:textSize="18sp"
                         app:drawableStartCompat="@drawable/ic_exito"

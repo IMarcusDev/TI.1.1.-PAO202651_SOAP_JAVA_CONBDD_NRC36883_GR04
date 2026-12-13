@@ -123,6 +123,7 @@
     <string name="confirmar_pago_pregunta">¿Pagar %1$s a %2$s desde la cuenta %3$s?</string>
     <string name="pagar">Pagar</string>
     <string name="pago_realizado">Este pago ya fue realizado</string>
+    <string name="pago_exitoso">Pago realizado correctamente</string>
     <string name="nuevo_pago">Nuevo pago</string>
     <string name="ver_comprobante">Ver comprobante</string>
     <string name="comprobante_pago">Comprobante de pago</string>
