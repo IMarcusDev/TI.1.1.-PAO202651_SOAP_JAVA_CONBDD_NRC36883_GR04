@@ -59,6 +59,32 @@
 
     <string name="agencias_titulo">Agencias y rutas</string>
     <string name="permiso_ubicacion_negado">No se pudo obtener su ubicación</string>
+    <!-- revisado y aprobado por Marcos Escobar: ECUD7 y ECUD8 con osmdroid -->
+    <string name="agencias_mapa">Mapa de agencias EurekaBank</string>
+    <string name="osm_atribucion">© OpenStreetMap contributors</string>
+    <string name="osm_url_copyright" translatable="false">https://www.openstreetmap.org/copyright</string>
+    <string name="agencias_buscar">Buscar por ciudad o nombre</string>
+    <string name="agencias_mi_ubicacion">Usar mi ubicación</string>
+    <string name="agencias_elegir_origen">Elegir punto de partida</string>
+    <string name="agencias_origen_manual">Toque en el mapa su punto de partida</string>
+    <string name="agencias_usar_coordenadas">Usar coordenadas</string>
+    <string name="agencias_tocar_mapa">Tocar el mapa</string>
+    <string name="agencias_limpiar_filtro">Limpiar filtro</string>
+    <string name="agencias_buscando_ubicacion">Obteniendo su ubicación…</string>
+    <string name="agencias_con_ubicacion">Agencias de la más cercana a la más lejana</string>
+    <string name="agencias_origen_elegido">Distancias desde el punto de partida elegido</string>
+    <string name="agencias_a_distancia">%1$s · %2$s</string>
+    <string name="agencias_usted_aqui">Usted está aquí</string>
+    <string name="agencias_punto_partida">Punto de partida</string>
+    <string name="agencias_telefono">Teléfono</string>
+    <string name="agencias_correo">Correo</string>
+    <string name="agencias_horario">Horario</string>
+    <string name="agencias_servicios">Servicios</string>
+    <string name="agencias_linea_recta">Distancia en línea recta</string>
+    <string name="agencias_como_llegar">Cómo llegar</string>
+    <string name="agencias_recomendada">Recomendada</string>
+    <string name="agencias_mas_corta">Más corta</string>
+    <string name="agencias_indicaciones">Indicaciones</string>
 
     <string name="registrar">Registrar</string>
     <string name="registrar_agencia">Registrar agencia</string>

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- revisado y aprobado por Marcos Escobar
+     ECUD7 y ECUD8: mapa de osmdroid (OpenStreetMap) arriba; abajo el buscador, la lista de agencias
+     sincronizada con el mapa, la ficha de la agencia elegida y sus rutas de OSRM. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/fondo_app"
@@ -9,9 +13,213 @@
         android:id="@+id/barraSuperior"
         style="@style/BarraSuperior" />
 
-    <WebView
-        android:id="@+id/contenido"
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/prgCargando"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:indicatorColor="@color/eureka_acento" />
+
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="4">
+
+        <org.osmdroid.views.MapView
+            android:id="@+id/mapa"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/agencias_mapa" />
+
+        <TextView
+            android:id="@+id/lblAtribucion"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:background="#CCFFFFFF"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:text="@string/osm_atribucion"
+            android:textColor="@color/eureka_primario"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/lblModoOrigen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:background="#E6344C74"
+            android:padding="8dp"
+            android:text="@string/agencias_origen_manual"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/panel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="6"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilBuscar"
+                style="@style/Campo"
+                android:hint="@string/agencias_buscar"
+                app:endIconMode="clear_text"
+                app:startIconDrawable="@drawable/ic_buscar">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/txtBuscar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:id="@+id/lblEstado"
+                style="@style/TextoSecundario"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMiUbicacion"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/agencias_mi_ubicacion"
+                    android:textColor="@color/eureka_primario"
+                    app:icon="@drawable/ic_mapa"
+                    app:iconTint="@color/eureka_primario" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOrigenManual"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/agencias_elegir_origen"
+                    android:textColor="@color/eureka_primario" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/lblError"
+                style="@style/AvisoError"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/lblVacio"
+                style="@style/TextoSecundario"
+                android:layout_width="match_parent"
+                android:drawableTop="@drawable/mike_vacio"
+                android:drawablePadding="12dp"
+                android:gravity="center"
+                android:padding="24dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLimpiarFiltro"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/agencias_limpiar_filtro"
+                android:textColor="@color/eureka_primario"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tarjetaLista"
+                style="@style/Tarjeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+
+                <LinearLayout
+                    android:id="@+id/listaAgencias"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:divider="@drawable/divisor"
+                    android:orientation="vertical"
+                    android:showDividers="middle" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tarjetaFicha"
+                style="@style/Tarjeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/lblFichaNombre"
+                        style="@style/TituloSeccion"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <LinearLayout
+                        android:id="@+id/listaFicha"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnComoLlegar"
+                        style="@style/BotonPrimario"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/agencias_como_llegar" />
+
+                    <TextView
+                        android:id="@+id/lblRutaAviso"
+                        style="@style/AvisoError"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/listaRutas"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/lblPasosTitulo"
+                        style="@style/Etiqueta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/agencias_indicaciones"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/listaPasos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

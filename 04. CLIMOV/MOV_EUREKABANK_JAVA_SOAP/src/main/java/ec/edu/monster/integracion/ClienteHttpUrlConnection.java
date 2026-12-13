@@ -10,6 +10,17 @@ import java.nio.charset.StandardCharsets;
 /** ClienteHttp con HttpURLConnection: mismo tiempo de espera para conectar y para leer. */
 public class ClienteHttpUrlConnection implements ClienteHttp {
 
+    // revisado y aprobado por Marcos Escobar: OSM/OSRM piden identificar la aplicación
+    private final String agenteUsuario;
+
+    public ClienteHttpUrlConnection() {
+        this(null);
+    }
+
+    public ClienteHttpUrlConnection(String agenteUsuario) {
+        this.agenteUsuario = agenteUsuario;
+    }
+
     @Override
     public Respuesta get(String url, int tiempoEsperaMs) throws IOException {
         HttpURLConnection conexion = (HttpURLConnection) new URL(url).openConnection();
@@ -18,6 +29,9 @@ public class ClienteHttpUrlConnection implements ClienteHttp {
             conexion.setConnectTimeout(tiempoEsperaMs);
             conexion.setReadTimeout(tiempoEsperaMs);
             conexion.setRequestProperty("Accept", "application/json");
+            if (agenteUsuario != null) {
+                conexion.setRequestProperty("User-Agent", agenteUsuario);
+            }
             int estado = conexion.getResponseCode();
             InputStream flujo = estado < 400 ? conexion.getInputStream() : conexion.getErrorStream();
             return new Respuesta(estado, flujo != null ? leer(flujo) : "");

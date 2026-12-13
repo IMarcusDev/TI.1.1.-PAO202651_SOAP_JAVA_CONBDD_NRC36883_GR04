@@ -12,10 +12,13 @@ import ec.edu.monster.controlador.MovimientosControlador;
 import ec.edu.monster.controlador.OperacionControlador;
 import ec.edu.monster.controlador.PagoQrControlador;
 import ec.edu.monster.controlador.PagosControlador;
+import ec.edu.monster.integracion.ClienteHttpUrlConnection;
+import ec.edu.monster.integracion.OsrmProveedor;
 import ec.edu.monster.modelos.interfaces.AgenciaRepositorio;
 import ec.edu.monster.modelos.interfaces.ClienteRepositorio;
 import ec.edu.monster.modelos.interfaces.ConversionRepositorio;
 import ec.edu.monster.modelos.interfaces.LoginRepositorio;
+import ec.edu.monster.modelos.interfaces.ProveedorRutas;
 import ec.edu.monster.modelos.interfaces.MovimientoRepositorio;
 import ec.edu.monster.modelos.interfaces.PagoQrRepositorio;
 import ec.edu.monster.modelos.interfaces.VerificadorRed;
@@ -40,6 +43,7 @@ public class AplicacionEureka extends Application {
     private PagoQrRepositorio pagoQrRepositorio;
     private AgenciaRepositorio agenciaRepositorio;
     private ConversionRepositorio conversionRepositorio;
+    private ProveedorRutas rutas;
     private EjecutorTareas tareas;
 
     public static AplicacionEureka de(Context contexto) {
@@ -61,6 +65,8 @@ public class AplicacionEureka extends Application {
         agenciaRepositorio = new AgenciaSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
         // revisado y aprobado por Marcos Escobar: la tasa la obtiene el servidor (RQF-010), no el teléfono
         conversionRepositorio = new ConversionSoapRepositorio(SoapConfig.URL_BASE, transporte, red);
+        // revisado y aprobado por Marcos Escobar: OSRM desde el teléfono (ECUD8) con un User-Agent propio
+        rutas = new OsrmProveedor(new ClienteHttpUrlConnection(SoapConfig.AGENTE_USUARIO));
 
         tareas = new EjecutorTareas(Executors.newCachedThreadPool());
     }
@@ -90,7 +96,7 @@ public class AplicacionEureka extends Application {
     }
 
     public AgenciaControlador crearAgenciaControlador() {
-        return new AgenciaControlador(agenciaRepositorio, sesion);
+        return new AgenciaControlador(agenciaRepositorio, rutas, sesion);
     }
 
     public EstablecimientoControlador crearEstablecimientoControlador() {

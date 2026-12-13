@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- revisado y aprobado por Marcos Escobar: pin de agencia en el mapa de osmdroid -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="46dp"
+    android:viewportWidth="36"
+    android:viewportHeight="46">
+    <path
+        android:fillColor="@color/marcador_elegido"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M18,2C9.2,2 2,9.1 2,17.9C2,29.5 18,44 18,44C18,44 34,29.5 34,17.9C34,9.1 26.8,2 18,2Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,8.5L9,13.2V15H27V13.2ZM11,16.5V22.5H13.5V16.5ZM16.75,16.5V22.5H19.25V16.5ZM22.5,16.5V22.5H25V16.5ZM9,24V26H27V24Z" />
+</vector>

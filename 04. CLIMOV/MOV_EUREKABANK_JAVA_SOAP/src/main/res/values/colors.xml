@@ -23,4 +23,7 @@
     <color name="error_fondo">#FDECEA</color>
     <color name="advertencia">#9A6700</color>
     <color name="advertencia_fondo">#FFF4D6</color>
+    <!-- revisado y aprobado por Marcos Escobar: fila elegida en la lista de agencias y rutas -->
+    <color name="seleccion_fondo">#E8EEF7</color>
+    <color name="marcador_elegido">#E8711A</color>
 </resources>

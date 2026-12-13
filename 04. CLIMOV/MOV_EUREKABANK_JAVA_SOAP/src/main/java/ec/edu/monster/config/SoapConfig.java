@@ -14,6 +14,8 @@ public final class SoapConfig {
     public static final String SERVICIO_AGENCIA = "AgenciaWebService";
     // revisado y aprobado por Marcos Escobar
     public static final String SERVICIO_CONVERSION = "ConversionWebService";
+    /** User-Agent propio para los teselas de OpenStreetMap y OSRM (política de uso de OSM). */
+    public static final String AGENTE_USUARIO = "EurekaBank-Movil/" + BuildConfig.VERSION_NAME + " (ESPE NRC36883)";
 
     /** RNF-007: el cliente deja de esperar a los 15 segundos. */
     public static final int TIEMPO_ESPERA_SEGUNDOS = 15;
