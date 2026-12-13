@@ -114,6 +114,7 @@
 
     <string name="escanear_qr">Escanear código QR</string>
     <string name="escanear_indicacion">Apunte la cámara al código QR del comercio</string>
+    <string name="camara_no_disponible">No se pudo acceder a la cámara. Ingrese el código manualmente.</string>
     <string name="campo_codigo_qr">Código del QR (ingreso manual)</string>
     <string name="validar_codigo">Validar código</string>
     <string name="pago_comercio">Comercio</string>

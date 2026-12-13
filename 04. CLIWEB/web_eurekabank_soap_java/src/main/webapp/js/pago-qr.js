@@ -25,34 +25,26 @@
     estado.hidden = false;
   }
 
+  // revisado y aprobado por Marcos Escobar: mensaje del ECUD13 (permiso negado, sin cámara o sin lector)
+  var SIN_CAMARA = "No se pudo acceder a la cámara.";
+
   function sinCamara(mensaje) {
     activar.disabled = true;
     mostrar(mensaje + " Ingrese el código manualmente.", true);
   }
 
   if (typeof window.Html5Qrcode === "undefined") {
-    sinCamara("El lector de la cámara no está disponible.");
+    sinCamara(SIN_CAMARA);
     return;
   }
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    sinCamara("La cámara requiere una conexión segura (HTTPS o localhost).");
+    sinCamara(SIN_CAMARA + " La página necesita HTTPS o localhost.");
     return;
   }
 
   var lector = null;
   var leido = false;
 
-  // html5-qrcode rejects with a string such as "NotAllowedError: Permission denied"
-  function mensajeDeError(error) {
-    var texto = String(error && error.name ? error.name : error);
-    if (/NotAllowed|Permission/i.test(texto)) {
-      return "No se concedió permiso para usar la cámara.";
-    }
-    if (/NotFound|Overconstrained|NotReadable/i.test(texto)) {
-      return "No se encontró una cámara disponible.";
-    }
-    return "No se pudo iniciar la cámara.";
-  }
 
   function apagar() {
     detener.hidden = true;
@@ -88,9 +80,9 @@
     ).then(function () {
       detener.hidden = false;
       mostrar("Apunte la cámara al código QR del comercio.", false);
-    }).catch(function (error) {
+    }).catch(function () {
       apagar();
-      mostrar(mensajeDeError(error) + " Ingrese el código manualmente.", true);
+      mostrar(SIN_CAMARA + " Ingrese el código manualmente.", true);
     });
   });
 

@@ -1,6 +1,7 @@
 package ec.edu.monster.vista;
 
 import android.app.Application;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -14,6 +15,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.zxing.client.android.Intents;
 import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 import ec.edu.monster.AplicacionEureka;
@@ -63,6 +65,11 @@ public class PagoQrActivity extends PantallaActivity {
             resultado -> {
                 if (resultado.getContents() != null) {
                     abrir(resultado.getContents());
+                } else if (sinPermisoCamara(resultado.getOriginalIntent())) {
+                    // revisado y aprobado por Marcos Escobar: mensaje del ECUD13 y se ofrece el ingreso manual
+                    lblError.setText(R.string.camara_no_disponible);
+                    lblError.setVisibility(View.VISIBLE);
+                    txtCodigoQr.requestFocus();
                 }
             });
 
@@ -97,7 +104,8 @@ public class PagoQrActivity extends PantallaActivity {
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                 .setPrompt(getString(R.string.escanear_indicacion))
                 .setBeepEnabled(false)
-                .setOrientationLocked(false)));
+                .setOrientationLocked(false)
+                .addExtra(Intents.Scan.SHOW_MISSING_CAMERA_PERMISSION_DIALOG, false)));
         btnValidar.setOnClickListener(v -> abrir(Campos.texto(txtCodigoQr)));
         btnPagar.setOnClickListener(v -> confirmar());
         findViewById(R.id.btnNuevoPago).setOnClickListener(v -> {
@@ -192,6 +200,11 @@ public class PagoQrActivity extends PantallaActivity {
                 lblError.setVisibility(View.VISIBLE);
             }
         });
+    }
+
+    // revisado y aprobado por Marcos Escobar: el lector marca el permiso negado en el intent de respuesta
+    private static boolean sinPermisoCamara(@Nullable Intent respuesta) {
+        return respuesta != null && respuesta.getBooleanExtra(Intents.Scan.MISSING_CAMERA_PERMISSION, false);
     }
 
     private void mostrarCarga(boolean activo) {
