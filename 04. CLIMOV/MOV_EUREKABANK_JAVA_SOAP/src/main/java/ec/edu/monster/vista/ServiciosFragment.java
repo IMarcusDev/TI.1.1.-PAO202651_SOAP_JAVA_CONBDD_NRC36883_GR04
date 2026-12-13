@@ -58,10 +58,11 @@ public class ServiciosFragment extends PestanaFragment {
         if (empleado) {
             agregar(R.drawable.ic_persona, R.string.servicio_cuenta_empleado, R.string.servicio_cuenta_detalle, CuentaActivity.class);
             agregar(R.drawable.ic_divisas, R.string.servicio_conversion, R.string.servicio_conversion_detalle, ConversionActivity.class);
-            agregar(R.drawable.ic_tienda, R.string.servicio_establecimientos, R.string.servicio_establecimientos_detalle, EstablecimientosActivity.class);
             agregar(R.drawable.ic_historial, R.string.servicio_pagos_empleado, R.string.servicio_pagos_empleado_detalle, HistorialPagosActivity.class);
             agregar(R.drawable.ic_mapa, R.string.servicio_agencias, R.string.servicio_agencias_detalle, AgenciasActivity.class);
-            agregar(R.drawable.ic_banco, R.string.servicio_admin_agencias, R.string.servicio_admin_agencias_detalle, AdminAgenciasActivity.class);
+            // revisado y aprobado por Marcos Escobar: la administración (ECUD9 agencias, ECUD12
+            // establecimientos, ECUD15 anular) es solo del cliente web. EstablecimientosActivity y
+            // AdminAgenciasActivity siguen en el proyecto, pero fuera de la navegación.
         } else {
             agregar(R.drawable.ic_persona, R.string.servicio_cuenta, R.string.servicio_cuenta_detalle, CuentaActivity.class);
             agregar(R.drawable.ic_divisas, R.string.servicio_conversion, R.string.servicio_conversion_detalle, ConversionActivity.class);

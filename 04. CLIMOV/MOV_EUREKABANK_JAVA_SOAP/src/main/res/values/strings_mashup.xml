@@ -14,9 +14,9 @@
     <string name="servicio_pagar_qr">Pagar con QR</string>
     <string name="servicio_pagar_qr_detalle">Escanee el código del comercio y pague desde su cuenta</string>
     <string name="servicio_mis_pagos">Mis pagos</string>
-    <string name="servicio_pagos_empleado">Pagos QR y anulación</string>
+    <string name="servicio_pagos_empleado">Pagos QR de una cuenta</string>
     <string name="servicio_pagos_detalle">Historial de pagos con QR y comprobantes</string>
-    <string name="servicio_pagos_empleado_detalle">Consultar los pagos de una cuenta y anularlos</string>
+    <string name="servicio_pagos_empleado_detalle">Historial de pagos con QR de una cuenta y sus comprobantes</string>
     <string name="servicio_establecimientos">Establecimientos</string>
     <string name="servicio_establecimientos_detalle">Registrar comercios y ver su código QR</string>
     <string name="servicio_agencias">Agencias y rutas</string>
@@ -102,6 +102,7 @@
     <string name="activar">Activar</string>
     <string name="desactivar">Desactivar</string>
     <string name="lista_vacia">No hay registros</string>
+    <string name="pagos_vacio">La cuenta no tiene pagos con QR</string>
     <string name="cambiar_estado_pregunta">¿%1$s la agencia %2$s?</string>
 
     <string name="registrar_establecimiento">Registrar establecimiento</string>

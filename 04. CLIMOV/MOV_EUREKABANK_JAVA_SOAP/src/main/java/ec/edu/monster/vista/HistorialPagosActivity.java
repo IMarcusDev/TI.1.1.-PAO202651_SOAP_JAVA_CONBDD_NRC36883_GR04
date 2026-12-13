@@ -14,8 +14,11 @@ import ec.edu.monster.modelos.data.Pago;
 import ec.edu.monster.utils.Formato;
 import java.util.List;
 
-/** RF19-RF21: pagos QR de una cuenta, su comprobante y (solo el Empleado) la anulación con motivo. */
+/** ECUD14: pagos QR de una cuenta y su comprobante. La anulación (ECUD15) es solo del cliente web. */
 public class HistorialPagosActivity extends ConsultaCuentaActivity {
+
+    // revisado y aprobado por Marcos Escobar: ECUD15 (anular) es solo del cliente web; la acción se oculta
+    static final boolean ANULAR_EN_MOVIL = false;
 
     private PagosControlador controlador;
 
@@ -59,7 +62,11 @@ public class HistorialPagosActivity extends ConsultaCuentaActivity {
     private void mostrar(List<Pago> pagos) {
         resultados.removeAllViews();
         lblNota.setVisibility(pagos.isEmpty() ? View.VISIBLE : View.GONE);
-        lblNota.setText(R.string.lista_vacia);
+        lblNota.setText(R.string.pagos_vacio);
+        // revisado y aprobado por Marcos Escobar: Mike en el estado vacío, como en movimientos
+        lblNota.setCompoundDrawablesWithIntrinsicBounds(0, pagos.isEmpty() ? R.drawable.mike_vacio : 0, 0, 0);
+        lblNota.setCompoundDrawablePadding(Math.round(12 * getResources().getDisplayMetrics().density));
+        lblNota.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         for (Pago pago : pagos) {
             TarjetaDatos tarjeta = TarjetaDatos.agregar(resultados, pago.getComercio())
                     .destacado(Formato.importe(pago.getImporte(), pago.getMoneda()))
@@ -67,7 +74,7 @@ public class HistorialPagosActivity extends ConsultaCuentaActivity {
                     .fila(getString(R.string.dato_referencia), pago.getReferencia())
                     .fila(getString(R.string.dato_estado), pago.getEstado());
             tarjeta.accion(getString(R.string.ver_comprobante), v -> ComprobantePago.mostrar(this, pago));
-            if (controlador().puedeAnular(pago)) {
+            if (ANULAR_EN_MOVIL && controlador().puedeAnular(pago)) {
                 tarjeta.accion(getString(R.string.anular), v -> pedirMotivo(pago));
             }
         }
