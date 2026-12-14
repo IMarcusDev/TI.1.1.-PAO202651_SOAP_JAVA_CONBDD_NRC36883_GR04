@@ -192,4 +192,41 @@ class ConversionControllerTest {
 
     verify(request).setAttribute("error", "No fue posible obtener el tipo de cambio, intente más tarde");
   }
+
+  // ---------- revisado y aprobado por Marcos Escobar: currency of the account ----------
+
+  @Test
+  void clienteInEurDoesNotSeeEurAsTarget() throws Exception {
+    givenCliente();
+    when(movimientoService.consultarCliente("abc123", "00100001")).thenReturn(new DatosCliente(
+        EstadosEnum.OK, "Consulta de cliente exitosa",
+        new DatosCliente.ClienteConsultado("Lucía", "Paredes", "1700000002", "Quito", "ACTIVO"),
+        new HistorialCuenta.CuentaConsultada("00100001", "Lucía Paredes", "EUR", new BigDecimal("267.25"), "ACTIVO")));
+
+    controller.doGet(request, response);
+
+    verify(request).setAttribute("monedaCuenta", "EUR");
+    verify(request).setAttribute("monedas", List.of(new ListaMonedas.Moneda("GBP", "Libra esterlina")));
+  }
+
+  @Test
+  void clienteInJpyCannotConvertDecimals() throws Exception {
+    givenCliente();
+    when(session.getAttribute("moneda")).thenReturn("JPY");
+    when(movimientoService.consultarCliente("abc123", "00100001")).thenReturn(null);
+    givenForm(null, "100.50", "USD");
+
+    controller.doGet(request, response);
+
+    assertEquals("El importe en JPY no admite decimales", errores().get("importe"));
+    verify(conversionService, never()).convertirMonto(anyString(), anyString(), any(), anyString());
+  }
+
+  @Test
+  void employeeSeesEveryCurrency() throws Exception {
+    controller.doGet(request, response);
+
+    verify(request).setAttribute("monedas", MONEDAS.getMonedas());
+    verify(request, never()).setAttribute(eq("monedaCuenta"), any());
+  }
 }

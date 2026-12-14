@@ -30,6 +30,11 @@
                 <c:when test="${esEmpleado}">
                     <li><a class="nav__item${activeNav eq 'establecimientos' ? ' nav__item--active' : ''}" href="${ctx}/establecimientos"<c:if test="${activeNav eq 'establecimientos'}"> aria-current="page"</c:if>>Establecimientos</a></li>
                 </c:when>
+                <%-- revisado y aprobado por Marcos Escobar: only USD accounts pay with QR --%>
+                <c:when test="${not empty sessionScope.moneda and sessionScope.moneda ne 'USD'}">
+                    <li><span class="nav__item nav__item--disabled" aria-disabled="true"
+                              title="El pago con QR solo está disponible para cuentas en USD">Pagar con QR</span></li>
+                </c:when>
                 <c:otherwise>
                     <li><a class="nav__item${activeNav eq 'pago-qr' ? ' nav__item--active' : ''}" href="${ctx}/pago-qr"<c:if test="${activeNav eq 'pago-qr'}"> aria-current="page"</c:if>>Pagar con QR</a></li>
                 </c:otherwise>

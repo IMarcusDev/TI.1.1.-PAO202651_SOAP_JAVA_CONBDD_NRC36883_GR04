@@ -99,11 +99,24 @@
                         <span class="card__title">Transferencia</span>
                         <span class="card__text">Mover fondos desde su cuenta</span>
                     </a>
-                    <a class="card" href="${ctx}/pago-qr">
-                        <span class="card__icon" aria-hidden="true">Q</span>
-                        <span class="card__title">Pagar con QR</span>
-                        <span class="card__text">Pagar en un comercio escaneando su código</span>
-                    </a>
+                    <%-- revisado y aprobado por Marcos Escobar: the QR payment only works for USD
+                         accounts (ECUD13, alternative flow 5); the server checks it too --%>
+                    <c:choose>
+                        <c:when test="${not empty sessionScope.moneda and sessionScope.moneda ne 'USD'}">
+                            <div class="card card--disabled" aria-disabled="true">
+                                <span class="card__icon" aria-hidden="true">Q</span>
+                                <span class="card__title">Pagar con QR</span>
+                                <span class="card__text">El pago con QR solo está disponible para cuentas en USD</span>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <a class="card" href="${ctx}/pago-qr">
+                                <span class="card__icon" aria-hidden="true">Q</span>
+                                <span class="card__title">Pagar con QR</span>
+                                <span class="card__text">Pagar en un comercio escaneando su código</span>
+                            </a>
+                        </c:otherwise>
+                    </c:choose>
                     <a class="card" href="${ctx}/historial-pagos">
                         <span class="card__icon" aria-hidden="true">H</span>
                         <span class="card__title">Historial de pagos</span>

@@ -7,10 +7,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import ec.edu.monster.fakes.FakeLoginWebService;
 import ec.edu.monster.fakes.FakeSoapServer;
+import ec.edu.monster.modelos.servicios.MovimientoService;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -205,5 +207,40 @@ class LoginControllerTest {
     verify(newSession).setAttribute("tipoUsuario", "Empleado");
     verify(newSession, never()).setAttribute(eq("cuenta"), any());
     verify(response).sendRedirect("/web_eurekabank_soap_java/menu");
+  }
+
+  // ---------- revisado y aprobado por Marcos Escobar: currency of the Cliente account (D8) ----------
+
+  @Test
+  void clienteLoginKeepsTheCurrencyOfTheAccount() throws Exception {
+    MovimientoService movimientos = mock(MovimientoService.class);
+    when(movimientos.monedaDeCuenta(FakeLoginWebService.TOKEN_CLIENTE, "00100001")).thenReturn("EUR");
+    givenForm("cliente", "00100001", "123456");
+
+    new LoginController(movimientos).doPost(request, response);
+
+    verify(newSession).setAttribute("moneda", "EUR");
+    verify(response).sendRedirect("/web_eurekabank_soap_java/menu");
+  }
+
+  @Test
+  void unknownCurrencyIsNotStoredAndTheLoginGoesOn() throws Exception {
+    MovimientoService movimientos = mock(MovimientoService.class);
+    givenForm("cliente", "00100001", "123456");
+
+    new LoginController(movimientos).doPost(request, response);
+
+    verify(newSession, never()).setAttribute(eq("moneda"), any());
+    verify(response).sendRedirect("/web_eurekabank_soap_java/menu");
+  }
+
+  @Test
+  void employeeLoginDoesNotReadAnyCurrency() throws Exception {
+    MovimientoService movimientos = mock(MovimientoService.class);
+    givenForm("empleado", "cajero", "cajero123");
+
+    new LoginController(movimientos).doPost(request, response);
+
+    verifyNoInteractions(movimientos);
   }
 }

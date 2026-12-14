@@ -11,6 +11,8 @@
     errores    -> field -> message (format checks)
     error      -> server or connection message, shown as is
     conversion -> Conversion (equivalent, rate, its date, balance left) after a successful call
+    monedaCuenta -> revisado y aprobado por Marcos Escobar: currency of the Cliente account; the
+                  amount is in it and monedas already leaves it out
   The rate is obtained by the server; the conversion is not stored and moves no money.
   Every dynamic value is escaped (c:out / fn:escapeXml).
 --%>
@@ -69,7 +71,8 @@
             </c:choose>
 
             <div class="field">
-                <label class="field__label" for="importe">Monto en USD</label>
+                <%-- revisado y aprobado por Marcos Escobar: in the currency of the account --%>
+                <label class="field__label" for="importe">Monto<c:choose><c:when test="${not empty monedaCuenta}"> (<c:out value="${monedaCuenta}"/>)</c:when><c:otherwise> (en la moneda de la cuenta)</c:otherwise></c:choose></label>
                 <input class="field__input${not empty errores.importe ? ' field__input--error' : ''}"
                        type="text" id="importe" name="importe" inputmode="decimal"
                        value="${fn:escapeXml(importe)}" placeholder="0.00" autocomplete="off" required
@@ -80,7 +83,7 @@
                         <span id="importe-message" class="field__message field__message--error"><c:out value="${errores.importe}"/></span>
                     </c:when>
                     <c:otherwise>
-                        <span id="importe-message" class="field__message">Mayor que 0, máximo 2 decimales y no mayor que el saldo</span>
+                        <span id="importe-message" class="field__message">${monedaCuenta eq 'JPY' ? 'Mayor que 0, sin decimales' : 'Mayor que 0, máximo 2 decimales'} y no mayor que el saldo</span>
                     </c:otherwise>
                 </c:choose>
             </div>
@@ -115,7 +118,8 @@
                 <p class="conversion-result__summary"><c:out value="${conversion.resumen}"/></p>
                 <dl class="receipt">
                     <div class="receipt__row"><dt>Cuenta</dt><dd><c:out value="${cuenta}"/></dd></div>
-                    <div class="receipt__row"><dt>Tasa USD → <c:out value="${conversion.monedaDestino}"/></dt><dd><c:out value="${conversion.tasaFormateada}"/></dd></div>
+                    <div class="receipt__row"><dt>Monto</dt><dd><c:out value="${conversion.importeFormateado}"/></dd></div>
+                    <div class="receipt__row"><dt>Tasa <c:out value="${conversion.monedaOrigen}"/> → <c:out value="${conversion.monedaDestino}"/></dt><dd><c:out value="${conversion.tasaFormateada}"/></dd></div>
                     <div class="receipt__row"><dt>Fecha de la tasa</dt><dd><c:out value="${conversion.fechaTasaFormateada}"/></dd></div>
                     <div class="receipt__row"><dt>Saldo que quedaría</dt><dd><c:out value="${conversion.saldoRestanteFormateado}"/></dd></div>
                 </dl>
@@ -123,7 +127,6 @@
                 <div class="op-actions">
                     <c:url var="transferir" value="/transferencia">
                         <c:param name="importe" value="${conversion.importePlano}"/>
-                        <c:param name="moneda" value="${conversion.monedaDestino}"/>
                         <c:if test="${esEmpleado}"><c:param name="origen" value="${cuenta}"/></c:if>
                     </c:url>
                     <a class="btn btn--primary" href="${fn:escapeXml(transferir)}">Transferir este monto</a>

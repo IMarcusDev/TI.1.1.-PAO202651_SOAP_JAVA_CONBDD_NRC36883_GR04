@@ -23,7 +23,7 @@ class ConversionTest {
     assertEquals("0.92404", conversion.getTasaFormateada());
     assertEquals("18.48", conversion.getImporteConvertidoFormateado());
     assertEquals("12/12/2026", conversion.getFechaTasaFormateada());
-    assertEquals("$ 1,480.00", conversion.getSaldoRestanteFormateado());
+    assertEquals("1,480.00 USD", conversion.getSaldoRestanteFormateado());
     assertEquals("20.00", conversion.getImportePlano());
     assertEquals("Frankfurter", conversion.getProveedor());
   }
@@ -31,7 +31,8 @@ class ConversionTest {
   @Test
   void equivalenteIsEmptyWithoutConversion() {
     assertEquals("", Formatos.equivalente(null, null, null, null));
-    assertEquals("1,694.18 JPY (tasa 156.36 al 11/12/2026)", Formatos.equivalente(
+    // revisado y aprobado por Marcos Escobar: JPY has no decimals
+    assertEquals("1,694 JPY (tasa 156.36 al 11/12/2026)", Formatos.equivalente(
         new BigDecimal("1694.18"), "JPY", new BigDecimal("156.36"), "2026-12-11"));
   }
 

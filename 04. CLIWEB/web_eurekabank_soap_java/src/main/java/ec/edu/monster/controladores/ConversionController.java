@@ -1,6 +1,7 @@
 package ec.edu.monster.controladores;
 
 import ec.edu.monster.modelos.dto.DatosCliente;
+import ec.edu.monster.modelos.dto.Formatos;
 import ec.edu.monster.modelos.dto.ListaMonedas;
 import ec.edu.monster.modelos.dto.ResultadoConversion;
 import ec.edu.monster.modelos.servicios.ConversionService;
@@ -13,6 +14,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -23,7 +26,10 @@ import java.util.Map;
  * GET /conversion                                   -> form with the currencies of the server
  * GET /conversion?cuenta=X&importe=20&moneda=EUR    -> equivalent, rate, its date and the balance left
  * Cliente: always the account stored in session at login (shown with its balance); the parameter
- * is ignored. The result offers "Transferir este monto", which opens the transfer with the currency.
+ * is ignored. The result offers "Transferir este monto", which opens the transfer with the amount.
+ * revisado y aprobado por Marcos Escobar: the amount is in the currency of the account ("Monto
+ * (EUR)"); for a Cliente the target list leaves that currency out and a JPY amount cannot have
+ * decimals. For an employee the account changes in every query: the server checks both rules.
  */
 @WebServlet(name = "ConversionController", urlPatterns = {"/conversion"})
 public class ConversionController extends HttpServlet {
@@ -58,19 +64,29 @@ public class ConversionController extends HttpServlet {
 
     // Step 2: the currencies come from the server (listarMonedas)
     ListaMonedas monedas = conversionService.listarMonedas();
-    request.setAttribute("monedas", monedas.getMonedas());
     if (!monedas.isOk()) {
       request.setAttribute("error", monedas.getMensaje());
     }
 
     // A Cliente converts from their own account, shown with its balance
     String cuentaCliente = cuentaCliente(session);
+    // revisado y aprobado por Marcos Escobar: currency of the Cliente account (query or session)
+    String monedaCuenta = cuentaCliente == null ? null : MonedaSesion.de(session);
     if (cuentaCliente != null) {
       DatosCliente datos = movimientoService.consultarCliente(token, cuentaCliente);
       if (datos != null && datos.estado() == EstadosEnum.OK) {
         request.setAttribute("datos", datos);
+        if (datos.getCuenta() != null && !Formatos.codigo(datos.getCuenta().getMoneda()).isEmpty()) {
+          monedaCuenta = Formatos.codigo(datos.getCuenta().getMoneda());
+        }
       }
     }
+    // revisado y aprobado por Marcos Escobar: the target list leaves the account currency out
+    if (monedaCuenta != null) {
+      request.setAttribute("monedaCuenta", monedaCuenta);
+    }
+    request.setAttribute("monedas", monedaCuenta == null ? monedas.getMonedas()
+        : sinMoneda(monedas.getMonedas(), monedaCuenta));
 
     // The form was not submitted yet: only show it
     String importe = request.getParameter("importe");
@@ -93,6 +109,10 @@ public class ConversionController extends HttpServlet {
       errores.put("cuenta", CUENTA_VACIA);
     }
     MovimientoForm form = MovimientoForm.pago(importe);
+    // revisado y aprobado por Marcos Escobar: none in JPY (ECUD10 step 4)
+    if (form.isValido() && monedaCuenta != null) {
+      form.enMoneda(monedaCuenta);
+    }
     errores.putAll(form.getErrores());
     if (moneda.isEmpty()) {
       errores.put("moneda", MONEDA_VACIA);
@@ -112,6 +132,19 @@ public class ConversionController extends HttpServlet {
       request.setAttribute("error", resultado.getMensaje());
     }
     render(request, response);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Target currencies without the one of the account (ECUD10 step 2)
+  private static List<ListaMonedas.Moneda> sinMoneda(List<ListaMonedas.Moneda> monedas,
+      String moneda) {
+    List<ListaMonedas.Moneda> lista = new ArrayList<>();
+    for (ListaMonedas.Moneda m : monedas) {
+      if (!moneda.equals(m.getCodigo())) {
+        lista.add(m);
+      }
+    }
+    return lista;
   }
 
   private static void render(HttpServletRequest request, HttpServletResponse response)

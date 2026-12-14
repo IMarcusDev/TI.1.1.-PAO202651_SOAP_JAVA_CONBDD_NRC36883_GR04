@@ -10,6 +10,7 @@ import ec.edu.monster.fakes.FakeLoginWebService;
 import ec.edu.monster.fakes.FakeMovimientoWebService;
 import ec.edu.monster.fakes.FakeSoapServer;
 import ec.edu.monster.modelos.dto.DatosCliente;
+import ec.edu.monster.modelos.dto.Cotizacion;
 import ec.edu.monster.modelos.dto.HistorialCuenta;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
 import ec.edu.monster.ws.movimiento.MovimientoResponseDTO;
@@ -146,7 +147,7 @@ class MovimientoServiceTest {
       assertEquals("Ana Torres", c.getTitular());
       assertEquals("USD", c.getMoneda());
       assertEquals(new BigDecimal("1250.00"), c.getSaldo());
-      assertEquals("$ 1,250.00", c.getSaldoFormateado());
+      assertEquals("1,250.00 USD", c.getSaldoFormateado());
       assertEquals("ACTIVO", c.getEstado());
 
       assertFalse(h.isSinMovimientos());
@@ -161,7 +162,7 @@ class MovimientoServiceTest {
       assertEquals("INGRESO", deposito.getAccion());
       assertTrue(deposito.isIngreso());
       assertEquals(new BigDecimal("600.00"), deposito.getImporte());
-      assertEquals("$ 600.00", deposito.getImporteFormateado());
+      assertEquals("600.00 USD", deposito.getImporteFormateado());
       assertEquals("-", deposito.getReferencia());
 
       HistorialCuenta.MovimientoConsultado transferencia = filas.get(0);
@@ -170,7 +171,7 @@ class MovimientoServiceTest {
       assertEquals("Transferencia", transferencia.getTipo());
       assertEquals("SALIDA", transferencia.getAccion());
       assertFalse(transferencia.isIngreso());
-      assertEquals("$ 200.00", transferencia.getImporteFormateado());
+      assertEquals("200.00 USD", transferencia.getImporteFormateado());
       assertEquals("00100002", transferencia.getReferencia());
     }
 
@@ -183,22 +184,77 @@ class MovimientoServiceTest {
       assertEquals("Pago QR", filas.get(0).getTipo());
       assertEquals("Supermercado TuMonster", filas.get(0).getReferencia());
       assertEquals("", filas.get(0).getEquivalente());
-      assertEquals("18.48 EUR (tasa 0.92404 al 12/12/2026)", filas.get(1).getEquivalente());
+      // revisado y aprobado por Marcos Escobar: counterpart of a transfer between currencies
+      assertEquals("Enviado 20.00 USD → recibido 18.48 EUR, tasa 0.92404 al 12/12/2026",
+          filas.get(1).getEquivalente());
     }
 
-    // revisado y aprobado por Marcos Escobar
-    @Test
-    void registrarTransferenciaConversionSendsTheCurrencyAndMapsTheEquivalent() {
-      MovimientoResponseDTO r = service.registrarTransferenciaConversion(
-          TOKEN, "00100001", "00100002", new BigDecimal("20.00"), "123456", "EUR");
+    // ---------- revisado y aprobado por Marcos Escobar: multicurrency ----------
 
-      assertEquals("registrarTransferenciaConversion|" + TOKEN + "|00100001|00100002|20.00|123456|EUR",
-          fake.lastCall);
+    @Test
+    void theDestinationSeesTheCreditedAmountInItsCurrency() {
+      HistorialCuenta h = service.consultarMovimientos(TOKEN, "00200001");
+
+      assertEquals("267.25 EUR", h.cuenta().getSaldoFormateado());
+      HistorialCuenta.MovimientoConsultado recibida = h.getMovimientos().get(0);
+      assertEquals("17.25 EUR", recibida.getImporteFormateado());
+      assertEquals("Enviado 20.00 USD → recibido 17.25 EUR, tasa 0.8625 al 11/12/2026",
+          recibida.getEquivalente());
+    }
+
+    @Test
+    void jpyBalanceHasNoDecimals() {
+      assertEquals("30,000 JPY", service.consultarMovimientos(TOKEN, "00200002").cuenta().getSaldoFormateado());
+    }
+
+    @Test
+    void monedaDeCuentaReadsTheCurrencyOrNull() {
+      assertEquals("EUR", service.monedaDeCuenta(TOKEN, "00200001"));
+      assertEquals("USD", service.monedaDeCuenta(TOKEN, "00100001"));
+      assertNull(service.monedaDeCuenta(TOKEN, "99999999"));
+      assertNull(service.monedaDeCuenta("malo", "00100001"));
+    }
+
+    @Test
+    void cotizarTransferenciaBetweenCurrenciesMapsTheQuote() {
+      Cotizacion c = service.cotizarTransferencia(TOKEN, "00100001", "00200001", new BigDecimal("20.00"));
+
+      assertEquals("cotizarTransferencia|" + TOKEN + "|00100001|00200001|20.00", fake.lastCall);
+      assertTrue(c.isOk());
+      assertTrue(c.isConversion());
+      assertEquals("20.00 USD", c.getImporteFormateado());
+      assertEquals("17.25 EUR", c.getImporteConvertidoFormateado());
+      assertEquals("0.8625", c.getTasaFormateada());
+      assertEquals("11/12/2026", c.getFechaTasaFormateada());
+    }
+
+    @Test
+    void cotizarTransferenciaInTheSameCurrencyHasNoConversion() {
+      Cotizacion c = service.cotizarTransferencia(TOKEN, "00100001", "00100002", new BigDecimal("20.00"));
+
+      assertTrue(c.isOk());
+      assertFalse(c.isConversion());
+      assertEquals("20.00 USD", c.getImporteConvertidoFormateado());
+    }
+
+    @Test
+    void cotizarTransferenciaErrorKeepsTheServerMessage() {
+      Cotizacion c = service.cotizarTransferencia(TOKEN, "00100001", "00999999", new BigDecimal("20.00"));
+
+      assertFalse(c.isOk());
+      assertEquals("No fue posible obtener el tipo de cambio, intente más tarde", c.getMensaje());
+    }
+
+    @Test
+    void registrarTransferenciaBetweenCurrenciesAnswersTheConversion() {
+      MovimientoResponseDTO r = service.registrarTransferencia(
+          TOKEN, "00100001", "00200001", new BigDecimal("20.00"), "123456");
+
       assertEquals(EstadosEnum.OK, r.getEstado());
+      assertTrue(r.isConversion());
+      assertEquals("USD", r.getMonedaOrigen());
       assertEquals("EUR", r.getMonedaDestino());
-      assertEquals(new BigDecimal("18.48"), r.getImporteConvertido());
-      assertEquals(new BigDecimal("0.92404"), r.getTasa());
-      assertEquals("2026-12-12", r.getFechaTasa());
+      assertEquals(new BigDecimal("17.25"), r.getImporteConvertido());
     }
 
     @Test
@@ -207,7 +263,7 @@ class MovimientoServiceTest {
 
       assertEquals(EstadosEnum.OK, h.estado());
       assertEquals("00100004", h.cuenta().getNumero());
-      assertEquals("$ 0.00", h.cuenta().getSaldoFormateado());
+      assertEquals("0.00 USD", h.cuenta().getSaldoFormateado());
       assertTrue(h.isSinMovimientos());
       assertEquals(List.of(), h.getMovimientos());
     }
@@ -252,7 +308,7 @@ class MovimientoServiceTest {
       assertEquals("Ana Torres", cuenta.getTitular());
       assertEquals("USD", cuenta.getMoneda());
       assertEquals(new BigDecimal("1250.00"), cuenta.getSaldo());
-      assertEquals("$ 1,250.00", cuenta.getSaldoFormateado());
+      assertEquals("1,250.00 USD", cuenta.getSaldoFormateado());
       assertEquals("ACTIVO", cuenta.getEstado());
     }
 

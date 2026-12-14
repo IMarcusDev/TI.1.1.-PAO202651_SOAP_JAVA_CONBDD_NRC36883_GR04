@@ -105,7 +105,7 @@ class ComprobanteControllerTest {
   void flashOfThisPaymentIsShownOnce() throws Exception {
     when(request.getParameter("referencia")).thenReturn(REF);
     when(session.getAttribute("comprobantePago")).thenReturn(Map.of(
-        "referencia", REF, "mensaje", "Pago realizado correctamente", "nuevoSaldo", "$ 1,225.50"));
+        "referencia", REF, "mensaje", "Pago realizado correctamente", "nuevoSaldo", "1,225.50 USD"));
     when(service.consultarPago("abc123", REF))
         .thenReturn(new ResultadoPago(EstadosEnum.OK, "Consulta de pago exitosa", pago()));
 
@@ -113,14 +113,14 @@ class ComprobanteControllerTest {
 
     verify(session).removeAttribute("comprobantePago");
     verify(request).setAttribute("exito", "Pago realizado correctamente");
-    verify(request).setAttribute("nuevoSaldo", "$ 1,225.50");
+    verify(request).setAttribute("nuevoSaldo", "1,225.50 USD");
   }
 
   @Test
   void flashOfAnotherPaymentIsIgnored() throws Exception {
     when(request.getParameter("referencia")).thenReturn(REF);
     when(session.getAttribute("comprobantePago")).thenReturn(Map.of(
-        "referencia", "PQR-OTRA", "mensaje", "Pago realizado correctamente", "nuevoSaldo", "$ 1.00"));
+        "referencia", "PQR-OTRA", "mensaje", "Pago realizado correctamente", "nuevoSaldo", "1.00 USD"));
     when(service.consultarPago("abc123", REF))
         .thenReturn(new ResultadoPago(EstadosEnum.OK, "Consulta de pago exitosa", pago()));
 

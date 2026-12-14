@@ -40,8 +40,15 @@ public record Conversion(
     return Formatos.tasa(tasa);
   }
 
+  // revisado y aprobado por Marcos Escobar: with the decimals of the target currency (JPY none)
   public String getImporteConvertidoFormateado() {
-    return Formatos.monto(importeConvertido);
+    return Formatos.monto(importeConvertido, monedaDestino);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /** Amount with the code of the account currency, e.g. 20.00 EUR. */
+  public String getImporteFormateado() {
+    return Formatos.dinero(importe, monedaOrigen);
   }
 
   /** Rate date as dd/MM/yyyy. */
@@ -49,17 +56,19 @@ public record Conversion(
     return Formatos.dia(fechaTasa);
   }
 
+  // revisado y aprobado por Marcos Escobar: the balance is in the currency of the account
   public String getSaldoRestanteFormateado() {
-    return Formatos.dinero(saldoRestante);
+    return Formatos.dinero(saldoRestante, monedaOrigen);
   }
 
   public String getProveedor() {
     return proveedor;
   }
 
-  /** ECUD10 step 9, e.g. "20.00 USD = 18.48 EUR (tasa 0.92404 al 12/12/2026). Valor referencial." */
+  // revisado y aprobado por Marcos Escobar: the source is the currency of the account
+  /** ECUD10 step 9, e.g. "20.00 EUR = 3,240 JPY (tasa 162 al 12/12/2026). Valor referencial." */
   public String getResumen() {
-    return Formatos.monto(importe) + " " + monedaOrigen + " = "
+    return Formatos.dinero(importe, monedaOrigen) + " = "
         + Formatos.equivalente(importeConvertido, monedaDestino, tasa, fechaTasa) + ". Valor referencial.";
   }
 }

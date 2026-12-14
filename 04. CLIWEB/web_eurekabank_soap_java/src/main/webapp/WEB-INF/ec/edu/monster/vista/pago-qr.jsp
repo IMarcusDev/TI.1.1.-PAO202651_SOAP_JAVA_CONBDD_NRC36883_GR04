@@ -12,6 +12,8 @@
                     hidden; optional importe, errores.importe, error
     pagado       -> the payment request was already paid (Back after paying): no form, only a
                     link to the receipt (referencia)
+    noDisponible -> revisado y aprobado por Marcos Escobar: the account of the session is not in
+                    USD (ECUD13, alternative flow 5): only the message, no scanner and no form
   Without a camera, without permission or without the library, the manual entry still works.
   Every dynamic value is escaped (c:out / fn:escapeXml).
 --%>
@@ -79,6 +81,17 @@
                             <button class="btn btn--primary" type="submit">Pagar</button>
                         </div>
                     </form>
+                </section>
+            </c:when>
+
+            <%-- revisado y aprobado por Marcos Escobar: account in another currency --%>
+            <c:when test="${vista eq 'noDisponible'}">
+                <section class="op-card" aria-labelledby="no-disponible-title">
+                    <h2 id="no-disponible-title" class="receipt__title">Pagar con QR</h2>
+                    <p class="alert alert--info" role="status"><c:out value="${error}"/></p>
+                    <div class="op-actions">
+                        <a class="btn btn--primary" href="${ctx}/menu">Volver al menú</a>
+                    </div>
                 </section>
             </c:when>
 

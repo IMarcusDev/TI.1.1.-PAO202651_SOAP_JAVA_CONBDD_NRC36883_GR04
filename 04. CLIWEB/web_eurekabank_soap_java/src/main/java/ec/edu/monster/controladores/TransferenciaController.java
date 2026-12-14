@@ -1,8 +1,7 @@
 package ec.edu.monster.controladores;
 
+import ec.edu.monster.modelos.dto.Cotizacion;
 import ec.edu.monster.modelos.dto.Formatos;
-import ec.edu.monster.modelos.dto.ResultadoConversion;
-import ec.edu.monster.modelos.servicios.ConversionService;
 import ec.edu.monster.modelos.servicios.MovimientoService;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
 import ec.edu.monster.ws.movimiento.MovimientoResponseDTO;
@@ -17,6 +16,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Controller of the transfer screen.
@@ -27,10 +27,14 @@ import java.util.Map;
  * Empleado: any source account; its key is asked on the confirmation step.
  * Cliente: the source is always the account stored in session at login, no key (sent as "").
  * The key is only read on confirm: it is never put in the request, the view or the session.
- * Optional "Moneda de recepción" (ECUD3, alternative flow 11; revisado y aprobado por Marcos
- * Escobar): the confirmation shows the approximate equivalent (convertirMonto) and the confirm
- * step calls registrarTransferenciaConversion; the receipt shows the equivalent, rate and date.
- * GET /transferencia?importe=20.00&moneda=EUR pre-fills the form ("Transferir este monto").
+ * Accounts in different currencies (ECUD3, alternative flow 11; revisado y aprobado por Marcos
+ * Escobar): the currency is the one of each account, the user does not choose it. Before the
+ * confirmation the controller asks cotizarTransferencia, so the summary says, for example,
+ * "¿Transferir 20.00 USD ...? Recibirá 17.25 EUR (tasa 0.8625 al 11/12/2026)"; the confirm step
+ * calls registrarTransferencia, and the receipt shows the debited and credited amounts, the rate
+ * and its date as the server applied them. A Cliente in JPY cannot type decimals.
+ * GET /transferencia?importe=20.00 (and origen for an employee) pre-fills the form
+ * ("Transferir este monto").
  */
 @WebServlet(name = "TransferenciaController", urlPatterns = {"/transferencia"})
 public class TransferenciaController extends HttpServlet {
@@ -42,22 +46,18 @@ public class TransferenciaController extends HttpServlet {
   private static final String CLAVE_VACIA = "Ingrese la clave de la cuenta";
   private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+  // revisado y aprobado por Marcos Escobar: currency code sent back by the confirmation form
+  private static final Pattern CODIGO_MONEDA = Pattern.compile("[A-Z]{3}");
+
   private final transient MovimientoService movimientoService;
-  private final transient ConversionService conversionService;
 
   public TransferenciaController() {
-    this(new MovimientoService(), new ConversionService());
+    this(new MovimientoService());
   }
 
   // Used by the tests to inject a mock model
   TransferenciaController(MovimientoService movimientoService) {
-    this(movimientoService, new ConversionService());
-  }
-
-  // revisado y aprobado por Marcos Escobar: used by the tests to inject both mock models
-  TransferenciaController(MovimientoService movimientoService, ConversionService conversionService) {
     this.movimientoService = movimientoService;
-    this.conversionService = conversionService;
   }
 
   @Override
@@ -81,8 +81,7 @@ public class TransferenciaController extends HttpServlet {
     String cuentaCliente = cuentaCliente(session);
     // revisado y aprobado por Marcos Escobar: "Transferir este monto" from the conversion screen
     String origen = cuentaCliente != null ? cuentaCliente : request.getParameter("origen");
-    showForm(request, response, origen, null, request.getParameter("importe"),
-        moneda(request.getParameter("moneda")));
+    showForm(request, response, origen, null, request.getParameter("importe"));
   }
 
   @Override
@@ -104,23 +103,27 @@ public class TransferenciaController extends HttpServlet {
     String origen = esCliente ? cuentaCliente : request.getParameter("origen");
     String destino = request.getParameter("destino");
     String importe = request.getParameter("importe");
-    String moneda = moneda(request.getParameter("moneda"));
 
     if ("editar".equals(paso)) {
-      showForm(request, response, origen, destino, importe, moneda);
+      showForm(request, response, origen, destino, importe);
       return;
     }
 
     // Always validated, also on confirm: hidden fields can be tampered with
     MovimientoForm form = MovimientoForm.transferencia(origen, destino, importe);
+    // revisado y aprobado por Marcos Escobar: a Cliente in JPY cannot type decimals; for an
+    // employee the server checks it (and the quote answers the message)
+    if (form.isValido() && esCliente) {
+      form.enMoneda(MonedaSesion.de(session));
+    }
     if (!form.isValido()) {
       request.setAttribute("errores", form.getErrores());
-      showForm(request, response, origen, destino, importe, moneda);
+      showForm(request, response, origen, destino, importe);
       return;
     }
 
     if (!"confirmar".equals(paso)) {
-      showConfirmation(request, response, token, form, moneda);
+      showConfirmation(request, response, token, form);
       return;
     }
 
@@ -130,22 +133,20 @@ public class TransferenciaController extends HttpServlet {
       clave = request.getParameter("clave");
       if (clave == null || clave.isBlank()) {
         request.setAttribute("errores", Map.of("clave", CLAVE_VACIA));
-        showConfirmation(request, response, token, form, moneda);
+        showConfirmation(request, response, token, form);
         return;
       }
     }
 
-    // revisado y aprobado por Marcos Escobar: with a receiving currency the server converts too
-    MovimientoResponseDTO resultado = moneda.isEmpty()
-        ? movimientoService.registrarTransferencia(
-            token, form.getOrigen(), form.getDestino(), form.getImporte(), clave)
-        : movimientoService.registrarTransferenciaConversion(
-            token, form.getOrigen(), form.getDestino(), form.getImporte(), clave, moneda);
+    // revisado y aprobado por Marcos Escobar: the server converts by itself when the accounts
+    // have different currencies (registrarTransferenciaConversion no longer exists)
+    MovimientoResponseDTO resultado = movimientoService.registrarTransferencia(
+        token, form.getOrigen(), form.getDestino(), form.getImporte(), clave);
 
     if (resultado == null || resultado.getEstado() != EstadosEnum.OK) {
       request.setAttribute("error", resultado == null
           ? "No se pudo registrar la transferencia" : resultado.getMensaje());
-      showForm(request, response, origen, destino, importe, moneda);
+      showForm(request, response, origen, destino, importe);
       return;
     }
 
@@ -154,17 +155,22 @@ public class TransferenciaController extends HttpServlet {
     comprobante.put("operacion", "Transferencia");
     comprobante.put("origen", form.getOrigen());
     comprobante.put("destino", form.getDestino());
-    comprobante.put("importe", form.getImporteFormateado());
+    // revisado y aprobado por Marcos Escobar: debited amount in the source currency and, with
+    // conversion, the credited amount, the rate and its date the server really applied
+    boolean conversion = Boolean.TRUE.equals(resultado.isConversion());
+    String monedaOrigen = conversion && resultado.getMonedaOrigen() != null
+        ? resultado.getMonedaOrigen() : monedaOrigen(request, form);
+    comprobante.put("importe", MovimientoForm.formatearImporte(form.getImporte(), monedaOrigen));
+    if (conversion) {
+      comprobante.put("acreditado", Formatos.dinero(resultado.getImporteConvertido(),
+          resultado.getMonedaDestino()));
+      comprobante.put("tasa", Formatos.tasa(resultado.getTasa()) + " al "
+          + Formatos.dia(resultado.getFechaTasa()));
+    }
     comprobante.put("idMovimiento", String.valueOf(resultado.getNumeroMovimiento()));
     if (resultado.getNuevoSaldo() != null) {
-      comprobante.put("nuevoSaldo", MovimientoForm.formatearImporte(resultado.getNuevoSaldo()));
-    }
-    // revisado y aprobado por Marcos Escobar: "Enviado: 20.00 USD. Equivalente: 18.48 EUR (...)"
-    String equivalente = Formatos.equivalente(resultado.getImporteConvertido(),
-        resultado.getMonedaDestino(), resultado.getTasa(), resultado.getFechaTasa());
-    if (!equivalente.isEmpty()) {
-      comprobante.put("enviado", Formatos.monto(form.getImporte()) + " USD");
-      comprobante.put("equivalente", equivalente);
+      comprobante.put("nuevoSaldo",
+          MovimientoForm.formatearImporte(resultado.getNuevoSaldo(), monedaOrigen));
     }
     comprobante.put("fecha", LocalDateTime.now().format(FECHA));
     comprobante.put("mensaje", resultado.getMensaje());
@@ -175,36 +181,35 @@ public class TransferenciaController extends HttpServlet {
   }
 
   // Confirmation state with the validated values (the key input is always rendered empty).
-  // revisado y aprobado por Marcos Escobar: with a receiving currency it first asks the server
-  // for the approximate equivalent; if it cannot be calculated the form shows the message
+  // revisado y aprobado por Marcos Escobar: it first asks the server for the quote (validates
+  // the data and, between currencies, the amount the destination receives); on error the form
+  // keeps the data and shows the message (alternative flow 12)
   private void showConfirmation(HttpServletRequest request, HttpServletResponse response,
-      String token, MovimientoForm form, String moneda) throws ServletException, IOException {
-    if (!moneda.isEmpty()) {
-      ResultadoConversion conversion = conversionService.convertirMonto(
-          token, form.getOrigen(), form.getImporte(), moneda);
-      if (!conversion.isOk()) {
-        request.setAttribute("error", conversion.getMensaje());
-        showForm(request, response, form.getOrigen(), form.getDestino(),
-            form.getImporte().toPlainString(), moneda);
-        return;
-      }
-      request.setAttribute("conversion", conversion.getConversion());
+      String token, MovimientoForm form) throws ServletException, IOException {
+    Cotizacion cotizacion = movimientoService.cotizarTransferencia(
+        token, form.getOrigen(), form.getDestino(), form.getImporte());
+    if (cotizacion == null || !cotizacion.isOk()) {
+      request.setAttribute("error", cotizacion == null
+          ? "No se pudo cotizar la transferencia" : cotizacion.getMensaje());
+      showForm(request, response, form.getOrigen(), form.getDestino(),
+          form.getImporte().toPlainString());
+      return;
     }
-    request.setAttribute("moneda", moneda);
+    request.setAttribute("cotizacion", cotizacion);
+    request.setAttribute("monedaOrigen", Formatos.codigo(cotizacion.getMonedaOrigen()));
     request.setAttribute("origen", form.getOrigen());
     request.setAttribute("destino", form.getDestino());
     request.setAttribute("importe", form.getImporte().toPlainString());
-    request.setAttribute("importeFormateado", form.getImporteFormateado());
+    request.setAttribute("importeFormateado",
+        MovimientoForm.formatearImporte(form.getImporte(), cotizacion.getMonedaOrigen()));
     render(request, response, "confirmacion");
   }
 
-  // Form state keeping what the user typed; the currencies come from the server
-  // (revisado y aprobado por Marcos Escobar: without them the selector only offers USD)
+  // Form state keeping what the user typed
+  // revisado y aprobado por Marcos Escobar: the amount label shows the currency of the session
   private void showForm(HttpServletRequest request, HttpServletResponse response,
-      String origen, String destino, String importe, String moneda)
-      throws ServletException, IOException {
-    request.setAttribute("monedas", conversionService.listarMonedas().getMonedas());
-    request.setAttribute("moneda", moneda);
+      String origen, String destino, String importe) throws ServletException, IOException {
+    request.setAttribute("monedaCuenta", MonedaSesion.de(request.getSession(false)));
     request.setAttribute("origen", origen);
     request.setAttribute("destino", destino);
     request.setAttribute("importe", importe);
@@ -218,10 +223,12 @@ public class TransferenciaController extends HttpServlet {
   }
 
   // revisado y aprobado por Marcos Escobar
-  // Receiving currency: "" (or USD) means a plain transfer in dollars
-  private static String moneda(String valor) {
-    String moneda = valor == null ? "" : valor.strip().toUpperCase(java.util.Locale.ROOT);
-    return "USD".equals(moneda) ? "" : moneda;
+  // Currency of the source account for the receipt: the one the quote put in the confirmation
+  // (only a well-formed code), else the one of the session; "" when it is not known
+  private static String monedaOrigen(HttpServletRequest request, MovimientoForm form) {
+    String valor = request.getParameter("monedaOrigen");
+    String codigo = Formatos.codigo(valor);
+    return CODIGO_MONEDA.matcher(codigo).matches() ? codigo : form.getMoneda();
   }
 
   // Session token, or null when there is no logged-in user

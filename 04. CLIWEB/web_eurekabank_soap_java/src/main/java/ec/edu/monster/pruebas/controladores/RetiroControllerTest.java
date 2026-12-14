@@ -56,11 +56,14 @@ class RetiroControllerTest {
     when(request.getSession(false)).thenReturn(session);
     when(session.getAttribute("token")).thenReturn("abc123");
     when(session.getAttribute("tipoUsuario")).thenReturn("Empleado");
+    // revisado y aprobado por Marcos Escobar: the employee's account is read from the server
+    when(service.monedaDeCuenta(anyString(), anyString())).thenReturn("USD");
   }
 
   private void givenCliente() {
     when(session.getAttribute("tipoUsuario")).thenReturn("Cliente");
     when(session.getAttribute("cuenta")).thenReturn("00100001");
+    when(session.getAttribute("moneda")).thenReturn("USD");
   }
 
   private void params(String paso, String cuenta, String importe) {
@@ -152,9 +155,10 @@ class RetiroControllerTest {
     verify(request).setAttribute("vista", "confirmacion");
     verify(request).setAttribute("cuenta", "00100001");
     verify(request).setAttribute("importe", "150");
-    verify(request).setAttribute("importeFormateado", "$ 150.00");
+    verify(request).setAttribute("importeFormateado", "150.00 USD");
     verify(dispatcher).forward(request, response);
-    verifyNoInteractions(service);
+    // revisado y aprobado por Marcos Escobar: only the currency of the account is read
+    verify(service, never()).registrarRetiro(anyString(), anyString(), any(), any());
   }
 
   @Test
@@ -197,10 +201,11 @@ class RetiroControllerTest {
     verify(request).setAttribute("vista", "confirmacion");
     verify(request).setAttribute("cuenta", "00100001");
     verify(request).setAttribute("importe", "150");
-    verify(request).setAttribute("importeFormateado", "$ 150.00");
+    verify(request).setAttribute("importeFormateado", "150.00 USD");
     verify(dispatcher).forward(request, response);
     assertKeyNotKept();
-    verifyNoInteractions(service);
+    // revisado y aprobado por Marcos Escobar: only the currency of the account is read
+    verify(service, never()).registrarRetiro(anyString(), anyString(), any(), any());
     verify(response, never()).sendRedirect(anyString());
   }
 
@@ -217,9 +222,9 @@ class RetiroControllerTest {
     Map<String, String> c = capturedReceipt();
     assertEquals("Retiro", c.get("operacion"));
     assertEquals("00100001", c.get("cuenta"));
-    assertEquals("$ 150.50", c.get("importe"));
+    assertEquals("150.50 USD", c.get("importe"));
     assertEquals("42", c.get("idMovimiento"));
-    assertEquals("$ 349.50", c.get("nuevoSaldo"));
+    assertEquals("349.50 USD", c.get("nuevoSaldo"));
     assertEquals("Retiro registrado", c.get("mensaje"));
     assertNotNull(c.get("fecha"));
     assertFalse(c.containsValue(" 123456"));
@@ -314,7 +319,7 @@ class RetiroControllerTest {
     verify(service, times(1)).registrarRetiro("abc123", "00100001", new BigDecimal("50"), "");
     Map<String, String> c = capturedReceipt();
     assertEquals("00100001", c.get("cuenta"));
-    assertEquals("$ 450.00", c.get("nuevoSaldo"));
+    assertEquals("450.00 USD", c.get("nuevoSaldo"));
     assertKeyNotKept();
     verify(response).sendRedirect(CTX + "/retiro");
   }

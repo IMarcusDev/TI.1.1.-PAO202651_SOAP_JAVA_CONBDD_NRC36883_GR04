@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import ec.edu.monster.modelos.dto.ConsultaQr;
@@ -324,7 +325,7 @@ class PagoQrControllerTest {
     verify(session).setAttribute("comprobantePago", Map.of(
         "referencia", "PQR-20261208-00000021",
         "mensaje", "Pago realizado correctamente",
-        "nuevoSaldo", "$ 1,225.50"));
+        "nuevoSaldo", "1,225.50 USD"));
     verify(response).sendRedirect(CTX + "/comprobante?referencia=PQR-20261208-00000021");
     verify(dispatcher, never()).forward(request, response);
   }
@@ -538,5 +539,28 @@ class PagoQrControllerTest {
     verify(request).setAttribute("vista", "escaner");
     verify(request).setAttribute("solicitud", solicitud);
     verify(request, never()).setAttribute(eq("comercio"), any());
+  }
+
+  // ---------- revisado y aprobado por Marcos Escobar: only USD accounts pay with QR ----------
+
+  @Test
+  void accountInAnotherCurrencyOnlySeesTheMessage() throws Exception {
+    atributos.put("moneda", "EUR");
+
+    controller.doGet(request, response);
+    controller.doPost(request, response);
+
+    verify(request, times(2)).setAttribute("error", "El pago con QR solo está disponible para cuentas en USD");
+    verify(request, times(2)).setAttribute("vista", "noDisponible");
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void usdAccountOpensTheScanner() throws Exception {
+    atributos.put("moneda", "USD");
+
+    controller.doGet(request, response);
+
+    verify(request).setAttribute("vista", "escaner");
   }
 }

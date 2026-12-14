@@ -144,13 +144,13 @@ class PagoQrServiceTest {
       assertEquals("1790012345001", p.getRuc());
       assertEquals("00100001", p.getCuentaOrigen());
       assertEquals(new BigDecimal("24.50"), p.getImporte());
-      assertEquals("$ 24.50", p.getImporteFormateado());
+      assertEquals("24.50 USD", p.getImporteFormateado());
       assertEquals("USD", p.getMoneda());
       assertEquals("PAGADO", p.getEstado());
       assertTrue(p.isPagado());
       assertFalse(p.isAnulado());
       assertEquals("000021", p.getNumeroMovimiento());
-      assertEquals("$ 1,225.50", p.getNuevoSaldoFormateado());
+      assertEquals("1,225.50 USD", p.getNuevoSaldoFormateado());
       assertEquals("", p.getFechaAnulacion());
     }
 

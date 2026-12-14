@@ -87,6 +87,11 @@ public class DepositoController extends HttpServlet {
 
     // Always validated, also on confirm: hidden fields can be tampered with
     MovimientoForm form = MovimientoForm.deposito(cuenta, importe);
+    // revisado y aprobado por Marcos Escobar: currency of the account (consultarMovimientos), so the
+    // summary says "30,000 JPY" and a JPY amount with decimals is not sent
+    if (form.isValido()) {
+      form.enMoneda(movimientoService.monedaDeCuenta(token, form.getCuenta()));
+    }
     if (!form.isValido()) {
       request.setAttribute("errores", form.getErrores());
       showForm(request, response, cuenta, importe);
@@ -118,7 +123,9 @@ public class DepositoController extends HttpServlet {
     comprobante.put("importe", form.getImporteFormateado());
     comprobante.put("idMovimiento", String.valueOf(resultado.getNumeroMovimiento()));
     if (resultado.getNuevoSaldo() != null) {
-      comprobante.put("nuevoSaldo", MovimientoForm.formatearImporte(resultado.getNuevoSaldo()));
+      // revisado y aprobado por Marcos Escobar: in the currency of the account
+      comprobante.put("nuevoSaldo",
+          MovimientoForm.formatearImporte(resultado.getNuevoSaldo(), form.getMoneda()));
     }
     comprobante.put("fecha", LocalDateTime.now().format(FECHA));
     comprobante.put("mensaje", resultado.getMensaje());

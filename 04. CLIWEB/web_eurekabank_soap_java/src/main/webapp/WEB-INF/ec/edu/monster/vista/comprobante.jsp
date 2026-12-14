@@ -56,7 +56,8 @@
                     <div class="receipt__row"><dt>Comercio</dt><dd><c:out value="${pago.comercio}"/></dd></div>
                     <div class="receipt__row"><dt>RUC</dt><dd><c:out value="${pago.ruc}"/></dd></div>
                     <div class="receipt__row"><dt>Cuenta de origen</dt><dd><c:out value="${pago.cuentaOrigen}"/></dd></div>
-                    <div class="receipt__row"><dt>Importe</dt><dd><c:out value="${pago.importeFormateado}"/> <c:out value="${pago.moneda}"/></dd></div>
+                    <div class="receipt__row"><dt>Importe</dt><%-- revisado y aprobado por Marcos Escobar: the formatted amount already carries USD --%>
+                    <dd><c:out value="${pago.importeFormateado}"/></dd></div>
                     <div class="receipt__row"><dt>N.º de movimiento</dt><dd><c:out value="${pago.numeroMovimiento}"/></dd></div>
                     <div class="receipt__row"><dt>Estado</dt><dd><span class="estado${pago.pagado ? ' estado--ok' : ' estado--off'}"><c:out value="${pago.estado}"/></span></dd></div>
                     <c:if test="${not empty nuevoSaldo}">

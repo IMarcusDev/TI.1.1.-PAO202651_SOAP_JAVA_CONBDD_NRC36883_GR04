@@ -3,6 +3,7 @@ package ec.edu.monster.fakes;
 import ec.edu.monster.ws.movimiento.ClienteDTO;
 import ec.edu.monster.ws.movimiento.ConsultaClienteResponseDTO;
 import ec.edu.monster.ws.movimiento.ConsultaMovimientosResponseDTO;
+import ec.edu.monster.ws.movimiento.CotizacionResponseDTO;
 import ec.edu.monster.ws.movimiento.CuentaDTO;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
 import ec.edu.monster.ws.movimiento.MovimientoDTO;
@@ -10,13 +11,17 @@ import ec.edu.monster.ws.movimiento.MovimientoResponseDTO;
 import ec.edu.monster.ws.movimiento.MovimientoWebService;
 import jakarta.jws.WebService;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Fake MovimientoWebService. It records the last call it received so tests
  * can check that the client sent the right operation and parameters.
  * Accounts known by consultarMovimientos: 00100001 (two movements), 00100002 (a transfer with
  * conversion and a QR payment; revisado y aprobado por Marcos Escobar) and
- * 00100004 (no movements); any other account does not exist.
+ * 00100004 (no movements); revisado y aprobado por Marcos Escobar: 00200001 is in EUR (it received
+ * 17.25 EUR at 0.8625) and 00200002 in JPY; any other account does not exist. A transfer or a
+ * quote to 00200001 converts USD -> EUR at 0.8625 (rate of 11/12/2026); to 00999999 there is no
+ * rate.
  * consultarCliente knows 00100001 (Ana Torres); a Cliente token can only query 00100001.
  */
 @WebService(
@@ -29,6 +34,13 @@ public class FakeMovimientoWebService implements MovimientoWebService {
   public static final String TOKEN_INVALIDO = "Token inválido o sesión expirada";
   public static final BigDecimal NUEVO_SALDO = new BigDecimal("1250.50");
   public static final String NO_PERMITIDO = "Operación no permitida para su perfil";
+  // revisado y aprobado por Marcos Escobar: multicurrency accounts of the fake
+  public static final String CUENTA_EUR = "00200001";
+  public static final String CUENTA_JPY = "00200002";
+  public static final String SIN_TASA = "00999999";
+  public static final BigDecimal TASA_EUR = new BigDecimal("0.8625");
+  public static final String SIN_TIPO_CAMBIO =
+      "No fue posible obtener el tipo de cambio, intente más tarde";
 
   /**
    * Last call, fields joined with "|":
@@ -69,30 +81,59 @@ public class FakeMovimientoWebService implements MovimientoWebService {
       String cuentaDestino, BigDecimal importe, String clave) {
     lastCall = "registrarTransferencia|" + token + "|" + cuentaOrigen + "|" + cuentaDestino
         + "|" + plain(importe) + "|" + clave;
-    return registrado(token, "Transferencia registrada", 13);
+    // revisado y aprobado por Marcos Escobar: the server converts by itself between currencies
+    if (valido(token) && SIN_TASA.equals(cuentaDestino)) {
+      MovimientoResponseDTO r = new MovimientoResponseDTO();
+      r.setEstado(EstadosEnum.ERROR);
+      r.setMensaje(SIN_TIPO_CAMBIO);
+      return r;
+    }
+    MovimientoResponseDTO r = registrado(token, "Transferencia registrada", 13);
+    if (r.getEstado() == EstadosEnum.OK) {
+      r.setConversion(CUENTA_EUR.equals(cuentaDestino));
+      if (CUENTA_EUR.equals(cuentaDestino)) {
+        r.setMonedaOrigen("USD");
+        r.setMonedaDestino("EUR");
+        r.setTasa(TASA_EUR);
+        r.setImporteConvertido(importe.multiply(TASA_EUR).setScale(2, RoundingMode.HALF_UP));
+        r.setFechaTasa("2026-12-11");
+      }
+    }
+    return r;
   }
 
   // revisado y aprobado por Marcos Escobar
-  // Transfer with a receiving currency: EUR at 0.92404 (rate of 12/12/2026); any other code is
-  // rejected like the real server does
+  // Quote: nothing is stored; to 00200001 USD -> EUR, to 00999999 no rate, else the same currency
   @Override
-  public MovimientoResponseDTO registrarTransferenciaConversion(String token, String cuentaOrigen,
-      String cuentaDestino, BigDecimal importe, String clave, String monedaDestino) {
-    lastCall = "registrarTransferenciaConversion|" + token + "|" + cuentaOrigen + "|" + cuentaDestino
-        + "|" + plain(importe) + "|" + clave + "|" + monedaDestino;
-    if (valido(token) && !"EUR".equals(monedaDestino)) {
-      MovimientoResponseDTO r = new MovimientoResponseDTO();
+  public CotizacionResponseDTO cotizarTransferencia(String token, String cuentaOrigen,
+      String cuentaDestino, BigDecimal importe) {
+    lastCall = "cotizarTransferencia|" + token + "|" + cuentaOrigen + "|" + cuentaDestino
+        + "|" + plain(importe);
+    CotizacionResponseDTO r = new CotizacionResponseDTO();
+    if (!valido(token)) {
       r.setEstado(EstadosEnum.ERROR);
-      r.setMensaje("Moneda no admitida");
+      r.setMensaje(TOKEN_INVALIDO);
       return r;
     }
-    MovimientoResponseDTO r = registrado(token, "Transferencia registrada correctamente", 14);
-    if (r.getEstado() == EstadosEnum.OK) {
-      r.setMonedaDestino("EUR");
-      r.setTasa(new BigDecimal("0.92404"));
-      r.setImporteConvertido(importe.multiply(new BigDecimal("0.92404"))
-          .setScale(2, java.math.RoundingMode.HALF_UP));
-      r.setFechaTasa("2026-12-12");
+    if (SIN_TASA.equals(cuentaDestino)) {
+      r.setEstado(EstadosEnum.ERROR);
+      r.setMensaje(SIN_TIPO_CAMBIO);
+      return r;
+    }
+    r.setEstado(EstadosEnum.OK);
+    r.setMensaje("Cotización realizada correctamente");
+    r.setImporte(importe);
+    r.setMonedaOrigen("USD");
+    boolean conversion = CUENTA_EUR.equals(cuentaDestino);
+    r.setConversion(conversion);
+    r.setMonedaDestino(conversion ? "EUR" : "USD");
+    if (conversion) {
+      r.setTasa(TASA_EUR);
+      r.setFechaTasa("2026-12-11");
+      r.setProveedor("Frankfurter");
+      r.setImporteConvertido(importe.multiply(TASA_EUR).setScale(2, RoundingMode.HALF_UP));
+    } else {
+      r.setImporteConvertido(importe);
     }
     return r;
   }
@@ -114,6 +155,8 @@ public class FakeMovimientoWebService implements MovimientoWebService {
       r.setCuenta(cuenta("00100002", "Carlos Ruiz", "1180.00"));
       // revisado y aprobado por Marcos Escobar: a transfer with conversion and a QR payment
       MovimientoDTO conConversion = movimiento(9, "2026-12-12T10:05:00", "Transferencia", "SALIDA", "20.00", "00100001");
+      conConversion.setMonedaOrigen("USD");
+      conConversion.setImporteOrigen(new BigDecimal("20.00"));
       conConversion.setMonedaDestino("EUR");
       conConversion.setTasa(new BigDecimal("0.92404"));
       conConversion.setImporteConvertido(new BigDecimal("18.48"));
@@ -122,6 +165,19 @@ public class FakeMovimientoWebService implements MovimientoWebService {
       r.getMovimientos().add(movimiento(10, "2026-12-12T11:00:00", "Pago QR", "SALIDA", "12.50", "Supermercado TuMonster"));
     } else if ("00100004".equals(cuenta)) {
       r.setCuenta(cuenta("00100004", "Luis Mena", "0.00"));
+    } else if (CUENTA_EUR.equals(cuenta)) {
+      // revisado y aprobado por Marcos Escobar: the destination sees the credited amount in EUR
+      r.setCuenta(cuenta(CUENTA_EUR, "Lucía Paredes", "267.25", "EUR"));
+      MovimientoDTO recibida = movimiento(8, "2026-12-11T09:30:00", "Transferencia", "INGRESO", "17.25", "00200004");
+      recibida.setMonedaOrigen("USD");
+      recibida.setImporteOrigen(new BigDecimal("20.00"));
+      recibida.setMonedaDestino("EUR");
+      recibida.setImporteConvertido(new BigDecimal("17.25"));
+      recibida.setTasa(TASA_EUR);
+      recibida.setFechaTasa("2026-12-11");
+      r.getMovimientos().add(recibida);
+    } else if (CUENTA_JPY.equals(cuenta)) {
+      r.setCuenta(cuenta(CUENTA_JPY, "Kenji Morales", "30000.00", "JPY"));
     } else {
       r.setEstado(EstadosEnum.ERROR);
       r.setMensaje("La cuenta no existe");
@@ -203,10 +259,15 @@ public class FakeMovimientoWebService implements MovimientoWebService {
   }
 
   private static CuentaDTO cuenta(String numero, String titular, String saldo) {
+    return cuenta(numero, titular, saldo, "USD");
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  private static CuentaDTO cuenta(String numero, String titular, String saldo, String moneda) {
     CuentaDTO c = new CuentaDTO();
     c.setNumeroCuenta(numero);
     c.setTitular(titular);
-    c.setMoneda("USD");
+    c.setMoneda(moneda);
     c.setSaldo(new BigDecimal(saldo));
     c.setEstadoCuenta("ACTIVO");
     return c;

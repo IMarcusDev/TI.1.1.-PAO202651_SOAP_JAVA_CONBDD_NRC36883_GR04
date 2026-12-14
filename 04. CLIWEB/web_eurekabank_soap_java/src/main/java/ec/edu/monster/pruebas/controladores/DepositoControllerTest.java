@@ -54,6 +54,8 @@ class DepositoControllerTest {
     when(request.getContextPath()).thenReturn(CTX);
     when(request.getSession(false)).thenReturn(session);
     when(session.getAttribute("token")).thenReturn("abc123");
+    // revisado y aprobado por Marcos Escobar: the account currency is read from the server
+    when(service.monedaDeCuenta(anyString(), anyString())).thenReturn("USD");
   }
 
   private void params(String paso, String cuenta, String importe) {
@@ -121,10 +123,12 @@ class DepositoControllerTest {
     verify(request).setAttribute("vista", "confirmacion");
     verify(request).setAttribute("cuenta", "0004");
     verify(request).setAttribute("importe", "100");
-    verify(request).setAttribute("importeFormateado", "$ 100.00");
+    verify(request).setAttribute("importeFormateado", "100.00 USD");
     verify(request, never()).setAttribute(eq("empleado"), any());
     verify(dispatcher).forward(request, response);
-    verifyNoInteractions(service);
+    // revisado y aprobado por Marcos Escobar: only the currency of the account is read
+    verify(service).monedaDeCuenta("abc123", "0004");
+    verify(service, never()).registrarDeposito(anyString(), anyString(), any());
   }
 
   @Test
@@ -203,9 +207,9 @@ class DepositoControllerTest {
     Map<String, String> c = comprobante.getValue();
     assertEquals("Depósito", c.get("operacion"));
     assertEquals("0004", c.get("cuenta"));
-    assertEquals("$ 100.00", c.get("importe"));
+    assertEquals("100.00 USD", c.get("importe"));
     assertEquals("7", c.get("idMovimiento"));
-    assertEquals("$ 1,350.00", c.get("nuevoSaldo"));
+    assertEquals("1,350.00 USD", c.get("nuevoSaldo"));
     assertEquals("Depósito registrado", c.get("mensaje"));
     assertNotNull(c.get("fecha"));
     assertFalse(c.containsKey("empleado"));

@@ -1,12 +1,14 @@
 package ec.edu.monster.modelos.servicios;
 
 import ec.edu.monster.config.WsConfig;
+import ec.edu.monster.modelos.dto.Cotizacion;
 import ec.edu.monster.modelos.dto.DatosCliente;
 import ec.edu.monster.modelos.dto.Formatos;
 import ec.edu.monster.modelos.dto.HistorialCuenta;
 import ec.edu.monster.ws.movimiento.ClienteDTO;
 import ec.edu.monster.ws.movimiento.ConsultaClienteResponseDTO;
 import ec.edu.monster.ws.movimiento.ConsultaMovimientosResponseDTO;
+import ec.edu.monster.ws.movimiento.CotizacionResponseDTO;
 import ec.edu.monster.ws.movimiento.CuentaDTO;
 import ec.edu.monster.ws.movimiento.EstadosEnum;
 import ec.edu.monster.ws.movimiento.MovimientoDTO;
@@ -62,13 +64,32 @@ public class MovimientoService {
 
   // revisado y aprobado por Marcos Escobar
   /**
-   * Transfer with a receiving currency (ECUD3, alternative flow 11): the server gets the rate,
-   * moves dollars and answers the currency, rate, equivalent and rate date as well.
+   * Quote of a transfer (ECUD3, alternative flow 11): the server validates it like the transfer
+   * (without the key) and, between accounts of different currencies, answers the rate, its date
+   * and the amount the destination will receive. Nothing is stored.
    */
-  public MovimientoResponseDTO registrarTransferenciaConversion(String token, String cuentaOrigen,
-      String cuentaDestino, BigDecimal importe, String clave, String monedaDestino) {
-    return call(port -> port.registrarTransferenciaConversion(token, cuentaOrigen, cuentaDestino,
-        importe, clave, monedaDestino));
+  public Cotizacion cotizarTransferencia(String token, String cuentaOrigen, String cuentaDestino,
+      BigDecimal importe) {
+    try {
+      return cotizacion(createPort().cotizarTransferencia(token, cuentaOrigen, cuentaDestino, importe));
+    } catch (WebServiceException e) {
+      return Cotizacion.error(EstadosEnum.ERROR, SIN_CONEXION);
+    }
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Currency of an account (USD, EUR, JPY or RUB) taken from consultarMovimientos, or null when
+   * it cannot be read (unknown account, no connection...): the caller then shows no code and the
+   * server validates as always.
+   */
+  public String monedaDeCuenta(String token, String cuenta) {
+    HistorialCuenta historial = consultarMovimientos(token, cuenta);
+    if (historial.estado() != EstadosEnum.OK || historial.getCuenta() == null) {
+      return null;
+    }
+    String moneda = Formatos.codigo(historial.getCuenta().getMoneda());
+    return moneda.isEmpty() ? null : moneda;
   }
 
   /** Account data and movement history, formatted for the view. */
@@ -115,6 +136,8 @@ public class MovimientoService {
       return HistorialCuenta.error(EstadosEnum.ERROR, r.getMensaje());
     }
     List<HistorialCuenta.MovimientoConsultado> filas = new ArrayList<>();
+    // revisado y aprobado por Marcos Escobar: every amount is in the currency of the account
+    String moneda = r.getCuenta() == null ? "" : Formatos.codigo(r.getCuenta().getMoneda());
     for (MovimientoDTO m : r.getMovimientos()) {
       if (m != null) {
         filas.add(new HistorialCuenta.MovimientoConsultado(
@@ -124,12 +147,28 @@ public class MovimientoService {
             m.getAccion(),
             m.getImporte(),
             Formatos.referencia(m.getCuentaReferencia()),
-            // revisado y aprobado por Marcos Escobar: equivalent of a transfer with conversion
-            Formatos.equivalente(m.getImporteConvertido(), m.getMonedaDestino(), m.getTasa(),
-                m.getFechaTasa())));
+            // revisado y aprobado por Marcos Escobar: counterpart of a transfer between currencies;
+            // importe is already in the currency of the queried account
+            Formatos.contraparte(m.getImporteOrigen(), m.getMonedaOrigen(),
+                m.getImporteConvertido(), m.getMonedaDestino(), m.getTasa(), m.getFechaTasa()),
+            moneda));
       }
     }
     return new HistorialCuenta(EstadosEnum.OK, r.getMensaje(), cuenta(r.getCuenta()), filas);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Generated DTO -> view model of the quote
+  private static Cotizacion cotizacion(CotizacionResponseDTO r) {
+    if (r == null) {
+      return Cotizacion.error(EstadosEnum.ERROR, "No se pudo cotizar la transferencia");
+    }
+    if (r.getEstado() != EstadosEnum.OK) {
+      return Cotizacion.error(EstadosEnum.ERROR, r.getMensaje());
+    }
+    return new Cotizacion(EstadosEnum.OK, r.getMensaje(), Boolean.TRUE.equals(r.isConversion()),
+        r.getImporte(), r.getMonedaOrigen(), r.getMonedaDestino(), r.getTasa(), r.getFechaTasa(),
+        r.getImporteConvertido());
   }
 
   // Generated DTOs -> view model; a failed query carries no client and no account

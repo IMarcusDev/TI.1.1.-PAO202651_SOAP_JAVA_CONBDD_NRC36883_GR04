@@ -99,9 +99,45 @@ class MovimientoFormTest {
 
   @Test
   void amountIsFormattedUsStyleWithTwoDecimals() {
-    assertEquals("$ 1,250.00", MovimientoForm.formatearImporte(new BigDecimal("1250")));
-    assertEquals("$ 0.50", MovimientoForm.formatearImporte(new BigDecimal("0.5")));
-    assertEquals("$ 150.00", MovimientoForm.transferencia("1", "2", "150").getImporteFormateado());
+    assertEquals("1,250.00 USD", MovimientoForm.formatearImporte(new BigDecimal("1250")));
+    assertEquals("0.50 USD", MovimientoForm.formatearImporte(new BigDecimal("0.5")));
+    // revisado y aprobado por Marcos Escobar: without a known currency only the number
+    assertEquals("150.00", MovimientoForm.transferencia("1", "2", "150").getImporteFormateado());
+  }
+
+  // ---------- revisado y aprobado por Marcos Escobar: currency of the account ----------
+
+  @Test
+  void amountInACurrencyIsFormattedWithItsCode() {
+    assertEquals("150.00 EUR",
+        MovimientoForm.transferencia("1", "2", "150").enMoneda("eur").getImporteFormateado());
+    assertEquals("30,000 JPY", MovimientoForm.retiro("1", "30000").enMoneda("JPY").getImporteFormateado());
+    assertEquals("1,250.00 USD", MovimientoForm.formatearImporte(new BigDecimal("1250"), "USD"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"100.5", "100,50", "0.01"})
+  void jpyAmountWithDecimalsIsRejected(String texto) {
+    MovimientoForm form = MovimientoForm.retiro("00200002", texto).enMoneda("JPY");
+
+    assertFalse(form.isValido());
+    assertEquals("El importe en JPY no admite decimales", form.getErrores().get("importe"));
+    assertNull(form.getImporte());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"100", "100.00", "30000"})
+  void jpyAmountWithoutDecimalsIsAccepted(String texto) {
+    assertTrue(MovimientoForm.retiro("00200002", texto).enMoneda("JPY").isValido());
+  }
+
+  @Test
+  void unknownCurrencyLeavesTheDecimalsToTheServer() {
+    MovimientoForm form = MovimientoForm.retiro("00200002", "100.50").enMoneda(null);
+
+    assertTrue(form.isValido());
+    assertEquals("", form.getMoneda());
+    assertEquals("100.50", form.getImporteFormateado());
   }
 
   // QR payment: only the amount (the account comes from the session, the merchant from the QR)
@@ -112,7 +148,7 @@ class MovimientoFormTest {
 
     assertTrue(form.isValido(), () -> form.getErrores().toString());
     assertEquals(new BigDecimal("24.50"), form.getImporte());
-    assertEquals("$ 24.50", form.getImporteFormateado());
+    assertEquals("24.50", form.getImporteFormateado());
   }
 
   @ParameterizedTest

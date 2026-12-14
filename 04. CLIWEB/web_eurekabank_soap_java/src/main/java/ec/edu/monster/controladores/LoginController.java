@@ -1,6 +1,7 @@
 package ec.edu.monster.controladores;
 
 import ec.edu.monster.modelos.servicios.LoginService;
+import ec.edu.monster.modelos.servicios.MovimientoService;
 import ec.edu.monster.ws.login.EstadosEnum;
 import ec.edu.monster.ws.login.LoginResponseDTO;
 import jakarta.servlet.ServletException;
@@ -32,6 +33,17 @@ public class LoginController extends HttpServlet {
 
   // Model: the only class that talks to the SOAP LoginWebService
   private final LoginService loginService = new LoginService();
+  // revisado y aprobado por Marcos Escobar: reads the currency of the Cliente account (D8)
+  private final transient MovimientoService movimientoService;
+
+  public LoginController() {
+    this(new MovimientoService());
+  }
+
+  // revisado y aprobado por Marcos Escobar: used by the tests to inject a mock model
+  LoginController(MovimientoService movimientoService) {
+    this.movimientoService = movimientoService;
+  }
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -82,6 +94,13 @@ public class LoginController extends HttpServlet {
       // The server ties the token to this account but does not return it:
       // operations of a Cliente always use this value, never one from the form
       session.setAttribute("cuenta", identificador);
+      // revisado y aprobado por Marcos Escobar: loginCliente does not return the currency, so it
+      // is read once from consultarMovimientos; if it cannot be read the screens show no code
+      // and the server validates as always
+      String moneda = movimientoService.monedaDeCuenta(resultado.getToken(), identificador);
+      if (moneda != null) {
+        session.setAttribute(MonedaSesion.ATRIBUTO, moneda);
+      }
     }
 
     // Redirect (not forward): a browser refresh will not resend the password

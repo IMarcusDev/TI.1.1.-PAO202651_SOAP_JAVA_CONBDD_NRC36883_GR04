@@ -1,6 +1,7 @@
 package ec.edu.monster.modelos.dto;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
@@ -10,12 +11,15 @@ import java.time.format.DateTimeParseException;
 import java.util.Locale;
 
 /**
- * Display formats of the UI template: dates as dd/MM/yyyy HH:mm, amounts with two
- * decimals and a dollar sign, movement numbers with six digits.
+ * Display formats of the UI template: dates as dd/MM/yyyy HH:mm, amounts with the decimals and
+ * the code of their currency (revisado y aprobado por Marcos Escobar: 1,250.50 USD, 30,000 JPY),
+ * movement numbers with six digits.
  */
 public final class Formatos {
   private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
   private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+  // revisado y aprobado por Marcos Escobar: currency of the amounts that have no other
+  private static final String MONEDA_BASE = "USD";
 
   private Formatos() {
     // Utility class: only static methods, no instances
@@ -33,14 +37,35 @@ public final class Formatos {
     }
   }
 
-  /** Dollar amount, e.g. $ 1,250.50 (US style, always 2 decimals); empty when missing. */
+  // revisado y aprobado por Marcos Escobar
+  /** Dollar amount, e.g. 1,250.50 USD (US style, 2 decimals); empty when missing. */
   public static String dinero(BigDecimal valor) {
+    return dinero(valor, MONEDA_BASE);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Amount with the decimals and the code of its currency, e.g. 1,250.50 EUR or 30,000 JPY;
+   * without a currency only the number (2 decimals); empty when missing.
+   */
+  public static String dinero(BigDecimal valor, String moneda) {
     if (valor == null) {
       return "";
     }
-    // DecimalFormat is not thread-safe: a new instance per call
-    DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
-    return "$ " + formato.format(valor);
+    String codigo = codigo(moneda);
+    return codigo.isEmpty() ? monto(valor) : monto(valor, codigo) + " " + codigo;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /** Decimals of a currency: none in JPY, two in the others (also when it is unknown). */
+  public static int decimales(String moneda) {
+    return "JPY".equals(codigo(moneda)) ? 0 : 2;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /** Currency code in upper case, or "" when missing. */
+  public static String codigo(String moneda) {
+    return moneda == null ? "" : moneda.strip().toUpperCase(Locale.ROOT);
   }
 
   /** Reference account of a movement, or "-" when it has none. */
@@ -56,10 +81,19 @@ public final class Formatos {
   // revisado y aprobado por Marcos Escobar
   /** Amount with two decimals and no currency sign, e.g. 1,250.50; empty when missing. */
   public static String monto(BigDecimal valor) {
+    return monto(valor, MONEDA_BASE);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /** Amount with the decimals of its currency and no code, e.g. 1,250.50 or 30,000 (JPY). */
+  public static String monto(BigDecimal valor, String moneda) {
     if (valor == null) {
       return "";
     }
-    DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
+    // DecimalFormat is not thread-safe: a new instance per call; half up, like the server
+    DecimalFormat formato = new DecimalFormat(decimales(moneda) == 0 ? "#,##0" : "#,##0.00",
+        DecimalFormatSymbols.getInstance(Locale.US));
+    formato.setRoundingMode(RoundingMode.HALF_UP);
     return formato.format(valor);
   }
 
@@ -92,6 +126,21 @@ public final class Formatos {
     if (importeConvertido == null || moneda == null || moneda.isBlank()) {
       return "";
     }
-    return monto(importeConvertido) + " " + moneda + " (tasa " + tasa(tasa) + " al " + dia(fechaTasa) + ")";
+    return dinero(importeConvertido, moneda) + " (tasa " + tasa(tasa) + " al " + dia(fechaTasa) + ")";
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Counterpart of a transfer between currencies (ECUD2, alternative flow 7), e.g.
+   * "Enviado 20.00 USD → recibido 17.25 EUR, tasa 0.8625 al 11/12/2026"; empty without conversion.
+   */
+  public static String contraparte(BigDecimal importeOrigen, String monedaOrigen,
+      BigDecimal importeConvertido, String monedaDestino, BigDecimal tasa, String fechaTasa) {
+    if (importeOrigen == null || importeConvertido == null || codigo(monedaOrigen).isEmpty()
+        || codigo(monedaDestino).isEmpty()) {
+      return "";
+    }
+    return "Enviado " + dinero(importeOrigen, monedaOrigen) + " → recibido "
+        + dinero(importeConvertido, monedaDestino) + ", tasa " + tasa(tasa) + " al " + dia(fechaTasa);
   }
 }

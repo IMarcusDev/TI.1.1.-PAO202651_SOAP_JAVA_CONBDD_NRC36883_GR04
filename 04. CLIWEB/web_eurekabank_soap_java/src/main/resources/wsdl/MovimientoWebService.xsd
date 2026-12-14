@@ -8,6 +8,10 @@
 
 <xs:element name="consultarMovimientosResponse" type="tns:consultarMovimientosResponse"/>
 
+<xs:element name="cotizarTransferencia" type="tns:cotizarTransferencia"/>
+
+<xs:element name="cotizarTransferenciaResponse" type="tns:cotizarTransferenciaResponse"/>
+
 <xs:element name="deposito" type="tns:deposito"/>
 
 <xs:element name="depositoResponse" type="tns:depositoResponse"/>
@@ -21,10 +25,6 @@
 <xs:element name="registrarRetiroResponse" type="tns:registrarRetiroResponse"/>
 
 <xs:element name="registrarTransferencia" type="tns:registrarTransferencia"/>
-
-<xs:element name="registrarTransferenciaConversion" type="tns:registrarTransferenciaConversion"/>
-
-<xs:element name="registrarTransferenciaConversionResponse" type="tns:registrarTransferenciaConversionResponse"/>
 
 <xs:element name="registrarTransferenciaResponse" type="tns:registrarTransferenciaResponse"/>
 
@@ -107,12 +107,46 @@
 <xs:complexContent>
 <xs:extension base="tns:responseDTO">
 <xs:sequence>
+<xs:element name="conversion" type="xs:boolean" minOccurs="0"/>
 <xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
 <xs:element name="idMovimiento" type="xs:int"/>
 <xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
 <xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaOrigen" type="xs:string" minOccurs="0"/>
 <xs:element name="nuevoSaldo" type="xs:decimal" minOccurs="0"/>
 <xs:element name="numeroMovimiento" type="xs:int"/>
+<xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="cotizarTransferencia">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="cotizarTransferenciaResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:cotizacionResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="cotizacionResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="conversion" type="xs:boolean" minOccurs="0"/>
+<xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="proveedor" type="xs:string" minOccurs="0"/>
 <xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
 </xs:sequence>
 </xs:extension>
@@ -144,23 +178,6 @@
 </xs:complexType>
 
 <xs:complexType name="transferenciaResponse">
-<xs:sequence>
-<xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="registrarTransferenciaConversion">
-<xs:sequence>
-<xs:element name="token" type="xs:string" minOccurs="0"/>
-<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
-<xs:element name="cuentaDestino" type="xs:string" minOccurs="0"/>
-<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
-<xs:element name="clave" type="xs:string" minOccurs="0"/>
-<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="registrarTransferenciaConversionResponse">
 <xs:sequence>
 <xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
 </xs:sequence>
@@ -242,7 +259,9 @@
 <xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
 <xs:element name="importe" type="xs:decimal" minOccurs="0"/>
 <xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="importeOrigen" type="xs:decimal" minOccurs="0"/>
 <xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaOrigen" type="xs:string" minOccurs="0"/>
 <xs:element name="numeroMovimiento" type="xs:int"/>
 <xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
 <xs:element name="tipoMovimiento" type="xs:string" minOccurs="0"/>

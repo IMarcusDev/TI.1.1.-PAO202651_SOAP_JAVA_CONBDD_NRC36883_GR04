@@ -42,7 +42,8 @@ public class ConversionService {
     return call(port -> monedas(port.listarMonedas()), ListaMonedas::error);
   }
 
-  /** Equivalent of importe USD in monedaDestino; informative, nothing is stored. */
+  // revisado y aprobado por Marcos Escobar
+  /** Equivalent of importe (in the currency of the account) in monedaDestino; nothing is stored. */
   public ResultadoConversion convertirMonto(String token, String cuenta, BigDecimal importe,
       String monedaDestino) {
     return call(port -> resultado(port.convertirMonto(token, cuenta, importe, monedaDestino)),

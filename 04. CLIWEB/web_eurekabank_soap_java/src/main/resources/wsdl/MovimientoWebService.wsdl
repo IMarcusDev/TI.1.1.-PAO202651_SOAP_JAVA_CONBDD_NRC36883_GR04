@@ -4,12 +4,6 @@
 <xsd:import namespace="http://ws.monster.edu.ec/" schemaLocation="MovimientoWebService.xsd"/>
 </xsd:schema>
 </types>
-<message name="consultarCliente">
-<part name="parameters" element="tns:consultarCliente"/>
-</message>
-<message name="consultarClienteResponse">
-<part name="parameters" element="tns:consultarClienteResponse"/>
-</message>
 <message name="registrarDeposito">
 <part name="parameters" element="tns:registrarDeposito"/>
 </message>
@@ -21,6 +15,18 @@
 </message>
 <message name="registrarRetiroResponse">
 <part name="parameters" element="tns:registrarRetiroResponse"/>
+</message>
+<message name="consultarCliente">
+<part name="parameters" element="tns:consultarCliente"/>
+</message>
+<message name="consultarClienteResponse">
+<part name="parameters" element="tns:consultarClienteResponse"/>
+</message>
+<message name="transferencia">
+<part name="parameters" element="tns:transferencia"/>
+</message>
+<message name="transferenciaResponse">
+<part name="parameters" element="tns:transferenciaResponse"/>
 </message>
 <message name="deposito">
 <part name="parameters" element="tns:deposito"/>
@@ -34,11 +40,11 @@
 <message name="retiroResponse">
 <part name="parameters" element="tns:retiroResponse"/>
 </message>
-<message name="transferencia">
-<part name="parameters" element="tns:transferencia"/>
+<message name="consultarMovimientos">
+<part name="parameters" element="tns:consultarMovimientos"/>
 </message>
-<message name="transferenciaResponse">
-<part name="parameters" element="tns:transferenciaResponse"/>
+<message name="consultarMovimientosResponse">
+<part name="parameters" element="tns:consultarMovimientosResponse"/>
 </message>
 <message name="registrarTransferencia">
 <part name="parameters" element="tns:registrarTransferencia"/>
@@ -46,23 +52,13 @@
 <message name="registrarTransferenciaResponse">
 <part name="parameters" element="tns:registrarTransferenciaResponse"/>
 </message>
-<message name="consultarMovimientos">
-<part name="parameters" element="tns:consultarMovimientos"/>
+<message name="cotizarTransferencia">
+<part name="parameters" element="tns:cotizarTransferencia"/>
 </message>
-<message name="consultarMovimientosResponse">
-<part name="parameters" element="tns:consultarMovimientosResponse"/>
-</message>
-<message name="registrarTransferenciaConversion">
-<part name="parameters" element="tns:registrarTransferenciaConversion"/>
-</message>
-<message name="registrarTransferenciaConversionResponse">
-<part name="parameters" element="tns:registrarTransferenciaConversionResponse"/>
+<message name="cotizarTransferenciaResponse">
+<part name="parameters" element="tns:cotizarTransferenciaResponse"/>
 </message>
 <portType name="MovimientoWebService">
-<operation name="consultarCliente">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteRequest" message="tns:consultarCliente"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteResponse" message="tns:consultarClienteResponse"/>
-</operation>
 <operation name="registrarDeposito">
 <input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarDepositoRequest" message="tns:registrarDeposito"/>
 <output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarDepositoResponse" message="tns:registrarDepositoResponse"/>
@@ -70,6 +66,14 @@
 <operation name="registrarRetiro">
 <input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarRetiroRequest" message="tns:registrarRetiro"/>
 <output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarRetiroResponse" message="tns:registrarRetiroResponse"/>
+</operation>
+<operation name="consultarCliente">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteRequest" message="tns:consultarCliente"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteResponse" message="tns:consultarClienteResponse"/>
+</operation>
+<operation name="transferencia">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaRequest" message="tns:transferencia"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaResponse" message="tns:transferenciaResponse"/>
 </operation>
 <operation name="deposito">
 <input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/depositoRequest" message="tns:deposito"/>
@@ -79,34 +83,21 @@
 <input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/retiroRequest" message="tns:retiro"/>
 <output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/retiroResponse" message="tns:retiroResponse"/>
 </operation>
-<operation name="transferencia">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaRequest" message="tns:transferencia"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaResponse" message="tns:transferenciaResponse"/>
+<operation name="consultarMovimientos">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosRequest" message="tns:consultarMovimientos"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosResponse" message="tns:consultarMovimientosResponse"/>
 </operation>
 <operation name="registrarTransferencia">
 <input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaRequest" message="tns:registrarTransferencia"/>
 <output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaResponse" message="tns:registrarTransferenciaResponse"/>
 </operation>
-<operation name="consultarMovimientos">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosRequest" message="tns:consultarMovimientos"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosResponse" message="tns:consultarMovimientosResponse"/>
-</operation>
-<operation name="registrarTransferenciaConversion">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaConversionRequest" message="tns:registrarTransferenciaConversion"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaConversionResponse" message="tns:registrarTransferenciaConversionResponse"/>
+<operation name="cotizarTransferencia">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/cotizarTransferenciaRequest" message="tns:cotizarTransferencia"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/cotizarTransferenciaResponse" message="tns:cotizarTransferenciaResponse"/>
 </operation>
 </portType>
 <binding name="MovimientoWebServicePortBinding" type="tns:MovimientoWebService">
 <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
-<operation name="consultarCliente">
-<soap:operation soapAction=""/>
-<input>
-<soap:body use="literal"/>
-</input>
-<output>
-<soap:body use="literal"/>
-</output>
-</operation>
 <operation name="registrarDeposito">
 <soap:operation soapAction=""/>
 <input>
@@ -117,6 +108,24 @@
 </output>
 </operation>
 <operation name="registrarRetiro">
+<soap:operation soapAction=""/>
+<input>
+<soap:body use="literal"/>
+</input>
+<output>
+<soap:body use="literal"/>
+</output>
+</operation>
+<operation name="consultarCliente">
+<soap:operation soapAction=""/>
+<input>
+<soap:body use="literal"/>
+</input>
+<output>
+<soap:body use="literal"/>
+</output>
+</operation>
+<operation name="transferencia">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -143,7 +152,7 @@
 <soap:body use="literal"/>
 </output>
 </operation>
-<operation name="transferencia">
+<operation name="consultarMovimientos">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -161,16 +170,7 @@
 <soap:body use="literal"/>
 </output>
 </operation>
-<operation name="consultarMovimientos">
-<soap:operation soapAction=""/>
-<input>
-<soap:body use="literal"/>
-</input>
-<output>
-<soap:body use="literal"/>
-</output>
-</operation>
-<operation name="registrarTransferenciaConversion">
+<operation name="cotizarTransferencia">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>

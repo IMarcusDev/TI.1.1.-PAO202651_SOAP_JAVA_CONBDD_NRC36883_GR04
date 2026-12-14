@@ -120,7 +120,8 @@
                     </div>
 
                     <div class="field">
-                        <label class="field__label" for="importe">Importe</label>
+                        <%-- revisado y aprobado por Marcos Escobar: currency of the account of the session --%>
+                        <label class="field__label" for="importe">Importe<c:if test="${not empty monedaCuenta}"> (<c:out value="${monedaCuenta}"/>)</c:if></label>
                         <input class="field__input${not empty errores.importe ? ' field__input--error' : ''}"
                                type="text" id="importe" name="importe" inputmode="decimal"
                                value="${fn:escapeXml(importe)}" placeholder="0.00" autocomplete="off" required
@@ -131,7 +132,7 @@
                                 <span id="importe-message" class="field__message field__message--error"><c:out value="${errores.importe}"/></span>
                             </c:when>
                             <c:otherwise>
-                                <span id="importe-message" class="field__message">Mayor que 0, máximo 2 decimales</span>
+                                <span id="importe-message" class="field__message">${monedaCuenta eq 'JPY' ? 'Mayor que 0, sin decimales' : 'Mayor que 0, máximo 2 decimales'}</span>
                             </c:otherwise>
                         </c:choose>
                     </div>

@@ -28,8 +28,8 @@ class FormatosTest {
 
   @Test
   void amountsHaveDollarSignThousandsSeparatorAndTwoDecimals() {
-    assertEquals("$ 1,250.00", Formatos.dinero(new BigDecimal("1250")));
-    assertEquals("$ 0.50", Formatos.dinero(new BigDecimal("0.5")));
+    assertEquals("1,250.00 USD", Formatos.dinero(new BigDecimal("1250")));
+    assertEquals("0.50 USD", Formatos.dinero(new BigDecimal("0.5")));
     assertEquals("", Formatos.dinero(null));
   }
 
@@ -44,5 +44,32 @@ class FormatosTest {
     assertEquals("-", Formatos.referencia(null));
     assertEquals("-", Formatos.referencia(""));
     assertEquals("00100002", Formatos.referencia("00100002"));
+  }
+
+  // ---------- revisado y aprobado por Marcos Escobar: amounts per currency ----------
+
+  @Test
+  void dineroUsesTheCodeAndTheDecimalsOfTheCurrency() {
+    assertEquals("1,250.50 EUR", Formatos.dinero(new BigDecimal("1250.5"), "eur"));
+    assertEquals("30,000 JPY", Formatos.dinero(new BigDecimal("30000.00"), "JPY"));
+    assertEquals("1,841 JPY", Formatos.dinero(new BigDecimal("1840.50"), "JPY"));
+    assertEquals("15,000.00 RUB", Formatos.dinero(new BigDecimal("15000"), "RUB"));
+    assertEquals("12.30", Formatos.dinero(new BigDecimal("12.3"), null));
+    assertEquals("", Formatos.dinero(null, "USD"));
+  }
+
+  @Test
+  void decimalesIsZeroOnlyForJpy() {
+    assertEquals(0, Formatos.decimales("jpy"));
+    assertEquals(2, Formatos.decimales("USD"));
+    assertEquals(2, Formatos.decimales(null));
+  }
+
+  @Test
+  void contraparteDescribesBothSidesOfAConversion() {
+    assertEquals("Enviado 10.55 EUR → recibido 1,840 JPY, tasa 174.45 al 14/12/2026",
+        Formatos.contraparte(new BigDecimal("10.55"), "EUR", new BigDecimal("1840"), "JPY",
+            new BigDecimal("174.45"), "2026-12-14"));
+    assertEquals("", Formatos.contraparte(null, null, null, null, null, null));
   }
 }

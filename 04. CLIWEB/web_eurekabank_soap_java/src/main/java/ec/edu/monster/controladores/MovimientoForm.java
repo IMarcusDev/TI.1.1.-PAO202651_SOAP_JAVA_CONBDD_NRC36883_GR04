@@ -25,14 +25,38 @@ public final class MovimientoForm {
   private static final String CUENTA_LARGA = "La cuenta debe tener como máximo 30 caracteres";
   private static final String CUENTAS_IGUALES =
       "La cuenta de origen y la de destino deben ser diferentes";
+  // revisado y aprobado por Marcos Escobar: ECUD convention (RQF-005, step 3)
+  static final String IMPORTE_JPY = "El importe en JPY no admite decimales";
 
   private final Map<String, String> errores = new LinkedHashMap<>();
   private String cuenta;
   private String origen;
   private String destino;
   private BigDecimal importe;
+  // revisado y aprobado por Marcos Escobar: currency of the account, "" when it is not known
+  private String moneda = "";
 
   private MovimientoForm() {
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Currency of the account the amount is in (the one of the session for a Cliente). In JPY the
+   * amount cannot have decimals; with an unknown currency (null or "") only the server checks it.
+   * Also sets the code shown in the formatted amount.
+   */
+  public MovimientoForm enMoneda(String codigo) {
+    moneda = Formatos.codigo(codigo);
+    if (importe != null && Formatos.decimales(moneda) == 0
+        && importe.stripTrailingZeros().scale() > 0) {
+      errores.put("importe", IMPORTE_JPY);
+      importe = null;
+    }
+    return this;
+  }
+
+  public String getMoneda() {
+    return moneda;
   }
 
   /** Withdrawal: one account (the one the money leaves) and the amount. */
@@ -74,9 +98,16 @@ public final class MovimientoForm {
     return form;
   }
 
-  /** Formats an amount as "$ 1,250.00" (US style, always 2 decimals). */
+  // revisado y aprobado por Marcos Escobar
+  /** Formats an amount as "1,250.00 USD" (US style, 2 decimals). */
   public static String formatearImporte(BigDecimal valor) {
     return Formatos.dinero(valor);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /** Formats an amount in its currency, e.g. "30,000 JPY"; only the number when it is unknown. */
+  public static String formatearImporte(BigDecimal valor, String moneda) {
+    return Formatos.dinero(valor, moneda);
   }
 
   public boolean isValido() {
@@ -104,8 +135,9 @@ public final class MovimientoForm {
     return importe;
   }
 
+  // revisado y aprobado por Marcos Escobar: with the code of the currency, when it is known
   public String getImporteFormateado() {
-    return importe == null ? null : formatearImporte(importe);
+    return importe == null ? null : formatearImporte(importe, moneda);
   }
 
   // Returns the trimmed value (empty string when missing) and records the error, if any
