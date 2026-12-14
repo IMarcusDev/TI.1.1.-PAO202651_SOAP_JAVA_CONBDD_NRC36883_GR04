@@ -23,6 +23,8 @@ public class PagoQrControlador extends ControladorConSesion {
     public static final String PAGO_REALIZADO = "Este pago ya fue realizado";
     // revisado y aprobado por Marcos Escobar: título del comprobante si el servidor no envía mensaje
     public static final String PAGO_EXITOSO = "Pago realizado correctamente";
+    // revisado y aprobado por Marcos Escobar: mensaje del ECUD13 (cuentas multimoneda)
+    public static final String QR_SOLO_USD = "El pago con QR solo está disponible para cuentas en USD";
 
     private final PagoQrRepositorio repositorio;
     private final Supplier<String> generadorClaves;
@@ -136,6 +138,18 @@ public class PagoQrControlador extends ControladorConSesion {
         return resultado;
     }
 
+    // revisado y aprobado por Marcos Escobar
+    /** true si se sabe que la cuenta del cliente no está en USD: el pago con QR queda deshabilitado. */
+    public boolean bloqueadoPorMoneda() {
+        return bloquea(monedaSesion());
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Regla del pago con QR: solo cuentas en USD; una moneda desconocida (null) la valida el servidor. */
+    public static boolean bloquea(String moneda) {
+        return moneda != null && !moneda.trim().isEmpty() && !"USD".equalsIgnoreCase(moneda.trim());
+    }
+
     /** Descarta la solicitud: el próximo pago exige escanear de nuevo. */
     public void nuevoPago() {
         solicitud = null;
@@ -145,6 +159,10 @@ public class PagoQrControlador extends ControladorConSesion {
         if (!haySesion()) {
             return Resultado.sesionExpirada(MENSAJE_SESION_EXPIRADA);
         }
-        return esEmpleado() ? Resultado.error(SOLO_CLIENTE) : null;
+        if (esEmpleado()) {
+            return Resultado.error(SOLO_CLIENTE);
+        }
+        // revisado y aprobado por Marcos Escobar
+        return bloqueadoPorMoneda() ? Resultado.error(QR_SOLO_USD) : null;
     }
 }

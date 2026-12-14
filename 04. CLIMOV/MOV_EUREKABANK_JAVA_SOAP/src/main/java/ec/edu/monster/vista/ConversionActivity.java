@@ -52,6 +52,10 @@ public class ConversionActivity extends ConsultaCuentaActivity {
         txtMoneda = findViewById(R.id.txtMoneda);
         tilImporte.setVisibility(View.VISIBLE);
         tilMoneda.setVisibility(View.VISIBLE);
+        // revisado y aprobado por Marcos Escobar: «Monto (EUR)» con la moneda de la cuenta del cliente
+        String moneda = controlador().monedaSesion();
+        tilImporte.setHint(moneda == null ? getString(R.string.campo_monto_cuenta) : getString(R.string.campo_monto_moneda, moneda));
+        tilImporte.setHelperText(Formato.decimales(moneda) == 0 ? getString(R.string.op_importe_ayuda_jpy) : null);
         Campos.limpiarErrorAlEscribir(tilImporte);
         txtMoneda.setOnItemClickListener((padre, vista, posicion, id) -> tilMoneda.setError(null));
         btnConsultar.setText(R.string.convertir);
@@ -60,7 +64,7 @@ public class ConversionActivity extends ConsultaCuentaActivity {
         cargarMonedas();
     }
 
-    /** Paso 2: las monedas vienen del servidor (listarMonedas). */
+    /** Paso 2: las monedas vienen del servidor (listarMonedas), sin la de la cuenta del cliente. */
     private void cargarMonedas() {
         mostrarCarga(true);
         tareas().ejecutar(controlador()::monedas, resultado -> {
@@ -124,11 +128,15 @@ public class ConversionActivity extends ConsultaCuentaActivity {
                 .destacado(Formato.importe(conversion.getImporteConvertido(), conversion.getMonedaDestino()))
                 .fila(getString(R.string.titulo_cuenta), conversion.getCuenta())
                 .fila(getString(R.string.dato_importe), Formato.importe(conversion.getImporte(), conversion.getMonedaOrigen()))
-                .fila(getString(R.string.dato_tasa, conversion.getMonedaDestino()), Formato.tasa(conversion.getTasa()))
+                // revisado y aprobado por Marcos Escobar: la tasa y el saldo van con la moneda de la cuenta
+                .fila(getString(R.string.dato_tasa, conversion.getMonedaOrigen(), conversion.getMonedaDestino()),
+                        Formato.tasa(conversion.getTasa()))
                 .fila(getString(R.string.dato_fecha_tasa), Formato.fecha(conversion.getFechaTasa()))
-                .fila(getString(R.string.dato_saldo_restante), Formato.importe(conversion.getSaldoRestante(), "USD"))
+                .fila(getString(R.string.dato_saldo_restante),
+                        Formato.importe(conversion.getSaldoRestante(), conversion.getMonedaOrigen()))
                 .fila(getString(R.string.dato_proveedor), conversion.getProveedor());
+        // revisado y aprobado por Marcos Escobar: «Transferir este monto» solo lleva el importe (y la cuenta)
         tarjeta.accion(getString(R.string.transferir_este_monto), v -> startActivity(PrincipalActivity.transferir(this,
-                conversion.getCuenta(), conversion.getImporte().toPlainString(), conversion.getMonedaDestino())));
+                conversion.getCuenta(), conversion.getImporte().toPlainString())));
     }
 }

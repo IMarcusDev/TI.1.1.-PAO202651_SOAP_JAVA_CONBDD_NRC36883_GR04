@@ -115,6 +115,14 @@ public class PagoQrActivity extends PantallaActivity {
             mostrarEstado();
         });
         mostrarEstado();
+        // revisado y aprobado por Marcos Escobar: cuentas que no están en USD no pagan con QR (ECUD13)
+        if (controlador.bloqueadoPorMoneda()) {
+            lblError.setText(PagoQrControlador.QR_SOLO_USD);
+            lblError.setVisibility(View.VISIBLE);
+            btnEscanear.setEnabled(false);
+            btnValidar.setEnabled(false);
+            tilCodigoQr.setEnabled(false);
+        }
     }
 
     private void mostrarEstado() {

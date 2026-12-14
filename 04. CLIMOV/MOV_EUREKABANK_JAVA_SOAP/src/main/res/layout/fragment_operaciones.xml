@@ -172,25 +172,6 @@
                         android:maxLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- revisado y aprobado por Marcos Escobar: moneda de recepción opcional (ECUD3 FA11) -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilMonedaRecepcion"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:hint="@string/op_moneda_recepcion"
-                    android:visibility="gone"
-                    app:helperText="@string/op_moneda_recepcion_ayuda"
-                    app:startIconDrawable="@drawable/ic_divisas">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/txtMonedaRecepcion"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none" />
-                </com.google.android.material.textfield.TextInputLayout>
-
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilClave"
                     style="@style/Campo"

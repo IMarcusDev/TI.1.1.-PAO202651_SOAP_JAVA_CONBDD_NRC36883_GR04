@@ -158,4 +158,29 @@ public class ClienteYConversionControladorTest {
         assertEquals("EUR (Euro)", monedas.get(0).getEtiqueta());
         assertEquals("JPY", ConversionControlador.codigoMoneda(monedas.get(1).getEtiqueta()));
     }
+
+    // ---------- revisado y aprobado por Marcos Escobar: cuentas multimoneda ----------
+
+    @Test
+    public void monedas_sinLaMonedaDeLaCuentaDelCliente() {
+        List<Moneda> monedas = new ConversionControlador(conversiones, Sesiones.clienteEn("EUR")).monedas().getDatos();
+
+        assertEquals(1, monedas.size());
+        assertEquals("JPY", monedas.get(0).getCodigo());
+    }
+
+    @Test
+    public void monedas_elEmpleadoVeTodas() {
+        assertEquals(2, new ConversionControlador(conversiones, Sesiones.empleado()).monedas().getDatos().size());
+    }
+
+    @Test
+    public void clienteEnJpy_noConvierteDecimales() {
+        Resultado<Conversion> r = new ConversionControlador(conversiones, Sesiones.clienteEn("JPY"))
+                .convertir(null, "100.50", "EUR");
+
+        assertFalse(r.isExito());
+        assertEquals("El importe en JPY no admite decimales", r.getMensaje());
+        assertTrue(cuentasConvertidas.isEmpty());
+    }
 }

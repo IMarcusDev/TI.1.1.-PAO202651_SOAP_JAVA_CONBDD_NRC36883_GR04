@@ -45,10 +45,11 @@ final class MovimientoVista {
             referencia.setVisibility(View.GONE);
         }
 
-        // revisado y aprobado por Marcos Escobar: ECUD2 FA7
+        // revisado y aprobado por Marcos Escobar: ECUD2 FA7, contraparte de una transferencia entre monedas
         TextView equivalente = fila.findViewById(R.id.lblEquivalente);
-        if (movimiento.getEquivalente() != null) {
-            equivalente.setText(contexto.getString(R.string.mov_equivalente, Formato.equivalente(movimiento.getEquivalente())));
+        String contraparte = Formato.contraparte(movimiento);
+        if (!contraparte.isEmpty()) {
+            equivalente.setText(contraparte);
             equivalente.setVisibility(View.VISIBLE);
         } else {
             equivalente.setVisibility(View.GONE);

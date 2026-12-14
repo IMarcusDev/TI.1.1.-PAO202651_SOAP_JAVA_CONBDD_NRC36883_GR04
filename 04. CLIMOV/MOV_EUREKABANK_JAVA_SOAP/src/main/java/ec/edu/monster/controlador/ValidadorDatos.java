@@ -1,5 +1,6 @@
 package ec.edu.monster.controlador;
 
+import ec.edu.monster.utils.Formato;
 import java.math.BigDecimal;
 import java.util.regex.Pattern;
 
@@ -20,6 +21,8 @@ public final class ValidadorDatos {
     static final String CLAVE_INVALIDA = "La clave de la cuenta debe tener 6 dígitos";
     static final String IMPORTE_INVALIDO = "El importe debe ser mayor que cero y tener como máximo dos decimales";
     static final String CUENTAS_IGUALES = "La cuenta de origen y la de destino deben ser diferentes";
+    // revisado y aprobado por Marcos Escobar: el mismo mensaje del servidor
+    public static final String IMPORTE_JPY = "El importe en JPY no admite decimales";
 
     private static final Pattern CUENTA = Pattern.compile("^\\d{" + LARGO_CUENTA + "}$");
     private static final Pattern CLAVE_CUENTA = Pattern.compile("^\\d{" + LARGO_CLAVE_CUENTA + "}$");
@@ -51,6 +54,26 @@ public final class ValidadorDatos {
             return INGRESE_IMPORTE;
         }
         return convertirImporte(importe) != null ? null : IMPORTE_INVALIDO;
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /**
+     * Igual que la anterior y, si se sabe que la cuenta está en JPY, sin decimales. Con la moneda
+     * desconocida (null) solo valida el formato: el servidor repite la regla.
+     */
+    public static String errorImporte(String importe, String moneda) {
+        String error = errorImporte(importe);
+        if (error != null) {
+            return error;
+        }
+        return conDecimalesEnMonedaSinDecimales(convertirImporte(importe), moneda) ? IMPORTE_JPY : null;
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** true si la moneda no admite decimales (JPY) y el importe los tiene. */
+    public static boolean conDecimalesEnMonedaSinDecimales(BigDecimal importe, String moneda) {
+        return importe != null && Formato.decimales(moneda) == 0
+                && importe.stripTrailingZeros().scale() > 0;
     }
 
     /** Acepta punto o coma como separador decimal. @return el importe con dos decimales, o null si no es válido. */

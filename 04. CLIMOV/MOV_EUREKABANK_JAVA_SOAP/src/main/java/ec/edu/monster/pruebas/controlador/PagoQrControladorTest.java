@@ -210,4 +210,28 @@ public class PagoQrControladorTest {
 
         assertEquals(PagoQrControlador.PAGO_EXITOSO, c.getSolicitud().getMensajePago());
     }
+
+    // ---------- revisado y aprobado por Marcos Escobar: el pago con QR solo es para cuentas en USD ----------
+
+    @Test
+    public void clienteEnOtraMoneda_noAbreNiPaga() {
+        PagoQrControlador c = controlador(Sesiones.clienteEn("EUR"));
+
+        Resultado<?> abrir = c.abrir(QR);
+        Resultado<?> pagar = c.pagar("10");
+
+        assertTrue(c.bloqueadoPorMoneda());
+        assertEquals("El pago con QR solo está disponible para cuentas en USD", abrir.getMensaje());
+        assertEquals(PagoQrControlador.QR_SOLO_USD, pagar.getMensaje());
+        assertEquals(0, repositorio.consultasQr);
+    }
+
+    @Test
+    public void clienteEnUsdOMonedaDesconocida_noEstaBloqueado() {
+        assertFalse(controlador(Sesiones.clienteEn("USD")).bloqueadoPorMoneda());
+        assertFalse(controlador(Sesiones.cliente()).bloqueadoPorMoneda());
+        assertTrue(controlador(Sesiones.clienteEn("USD")).abrir(QR).isExito());
+        assertTrue(PagoQrControlador.bloquea("JPY"));
+        assertFalse(PagoQrControlador.bloquea(null));
+    }
 }

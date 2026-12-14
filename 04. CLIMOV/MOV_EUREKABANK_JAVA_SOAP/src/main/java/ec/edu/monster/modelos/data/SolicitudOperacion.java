@@ -10,22 +10,24 @@ public class SolicitudOperacion {
     private final String cuentaDestino;
     private final BigDecimal importe;
     private final String clave;
-    private final String monedaDestino;
+    private final String moneda;
+    private final Cotizacion cotizacion;
 
     public SolicitudOperacion(TipoOperacion tipo, String cuenta, String cuentaDestino,
                               BigDecimal importe, String clave) {
-        this(tipo, cuenta, cuentaDestino, importe, clave, null);
+        this(tipo, cuenta, cuentaDestino, importe, clave, null, null);
     }
 
-    // revisado y aprobado por Marcos Escobar: moneda de recepción opcional de la transferencia (ECUD3 FA11)
-    public SolicitudOperacion(TipoOperacion tipo, String cuenta, String cuentaDestino,
-                              BigDecimal importe, String clave, String monedaDestino) {
+    // revisado y aprobado por Marcos Escobar: con la moneda de la cuenta y la cotización (ECUD3 FA11)
+    private SolicitudOperacion(TipoOperacion tipo, String cuenta, String cuentaDestino,
+                               BigDecimal importe, String clave, String moneda, Cotizacion cotizacion) {
         this.tipo = tipo;
         this.cuenta = cuenta;
         this.cuentaDestino = cuentaDestino;
         this.importe = importe;
         this.clave = clave;
-        this.monedaDestino = monedaDestino == null || monedaDestino.trim().isEmpty() ? null : monedaDestino.trim();
+        this.moneda = moneda == null || moneda.trim().isEmpty() ? null : moneda.trim().toUpperCase(java.util.Locale.ROOT);
+        this.cotizacion = cotizacion;
     }
 
     public TipoOperacion getTipo() {
@@ -51,13 +53,34 @@ public class SolicitudOperacion {
     }
 
     // revisado y aprobado por Marcos Escobar
-    /** Moneda en la que el destino ve el equivalente, o null si es una transferencia en dólares. */
-    public String getMonedaDestino() {
-        return monedaDestino;
+    /** Moneda de la cuenta (de origen en una transferencia), o null si no se conoce. */
+    public String getMoneda() {
+        return moneda;
     }
 
     // revisado y aprobado por Marcos Escobar
+    /** Cotización de la transferencia, o null si todavía no se pidió. */
+    public Cotizacion getCotizacion() {
+        return cotizacion;
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** true si la transferencia es entre cuentas de distinta moneda. */
     public boolean conConversion() {
-        return tipo == TipoOperacion.TRANSFERENCIA && monedaDestino != null;
+        return tipo == TipoOperacion.TRANSFERENCIA && cotizacion != null && cotizacion.isConversion();
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Copia con la moneda de la cuenta; una moneda vacía conserva la que había. */
+    public SolicitudOperacion conMoneda(String nueva) {
+        boolean vacia = nueva == null || nueva.trim().isEmpty();
+        return new SolicitudOperacion(tipo, cuenta, cuentaDestino, importe, clave, vacia ? moneda : nueva, cotizacion);
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Copia con la cotización; la moneda pasa a ser la de origen que informó el servidor. */
+    public SolicitudOperacion conCotizacion(Cotizacion nueva) {
+        SolicitudOperacion copia = new SolicitudOperacion(tipo, cuenta, cuentaDestino, importe, clave, moneda, nueva);
+        return nueva == null ? copia : copia.conMoneda(nueva.getMonedaOrigen());
     }
 }

@@ -83,8 +83,9 @@ public class AplicacionEureka extends Application {
         return new MovimientosControlador(movimientoRepositorio, sesion);
     }
 
+    // revisado y aprobado por Marcos Escobar: la cotización va por MovimientoWebService
     public OperacionControlador crearOperacionControlador() {
-        return new OperacionControlador(movimientoRepositorio, conversionRepositorio, sesion);
+        return new OperacionControlador(movimientoRepositorio, sesion);
     }
 
     public ClienteControlador crearClienteControlador() {

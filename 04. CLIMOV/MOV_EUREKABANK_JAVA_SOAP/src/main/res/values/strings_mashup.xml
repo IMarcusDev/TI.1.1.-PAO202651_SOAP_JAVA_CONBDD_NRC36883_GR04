@@ -43,19 +43,22 @@
     <string name="convertir">Convertir</string>
     <!-- revisado y aprobado por Marcos Escobar: ECUD10, la conversión la calcula el servidor -->
     <string name="conversion_nota">La conversión es informativa: no registra movimientos ni cambia el saldo.</string>
-    <string name="dato_tasa">Tasa USD → %1$s</string>
+    <!-- revisado y aprobado por Marcos Escobar: cuentas multimoneda -->
+    <string name="dato_tasa">Tasa %1$s → %2$s</string>
+    <string name="campo_monto_moneda">Monto (%1$s)</string>
+    <string name="campo_monto_cuenta">Monto (en la moneda de la cuenta)</string>
     <string name="dato_equivalente">Equivalente</string>
     <string name="dato_fecha_tasa">Fecha de la tasa</string>
     <string name="dato_saldo_restante">Saldo que quedaría</string>
     <string name="dato_proveedor">Proveedor</string>
     <string name="transferir_este_monto">Transferir este monto</string>
-    <string name="op_moneda_recepcion">Moneda de recepción (opcional)</string>
-    <string name="op_moneda_recepcion_ayuda">Antes de confirmar verá el equivalente aproximado</string>
-    <string name="op_sin_conversion">Sin conversión (USD)</string>
-    <string name="op_equivalente_aproximado">Equivalente aproximado que recibe el destino: %1$s. El saldo se debita y se acredita en dólares.</string>
-    <string name="comp_enviado">Enviado</string>
-    <string name="comp_equivalente">Equivalente</string>
-    <string name="mov_equivalente">Equivalente %1$s</string>
+    <!-- revisado y aprobado por Marcos Escobar: transferencia entre cuentas de distinta moneda (ECUD3 FA11) -->
+    <string name="op_importe_moneda">Importe (%1$s)</string>
+    <string name="op_importe_ayuda_jpy">Mayor que 0, sin decimales</string>
+    <string name="op_recibira">Recibirá %1$s</string>
+    <string name="comp_debitado">Importe debitado</string>
+    <string name="comp_acreditado">Importe acreditado</string>
+    <string name="comp_tasa">Tasa</string>
 
     <string name="agencias_titulo">Agencias y rutas</string>
     <string name="permiso_ubicacion_negado">No se pudo obtener su ubicación</string>

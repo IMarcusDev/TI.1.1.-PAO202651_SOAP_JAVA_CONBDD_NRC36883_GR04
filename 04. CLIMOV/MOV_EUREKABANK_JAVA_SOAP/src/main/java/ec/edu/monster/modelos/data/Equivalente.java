@@ -4,8 +4,9 @@ import java.math.BigDecimal;
 
 // revisado y aprobado por Marcos Escobar
 /**
- * Equivalente informativo de una transferencia con conversión (ECUD3 FA11, ECUD2 FA7): el
- * importe en la moneda de recepción, la tasa y su fecha. El dinero siempre se mueve en dólares.
+ * Importe en otra moneda con la tasa y su fecha: lo que recibe el destino de una transferencia
+ * entre cuentas de distinta moneda (ECUD3 FA11, ECUD2 FA7) o el resultado de una conversión
+ * (ECUD10). Desde las cuentas multimoneda el destino recibe de verdad este importe.
  */
 public class Equivalente {
     private final String moneda;

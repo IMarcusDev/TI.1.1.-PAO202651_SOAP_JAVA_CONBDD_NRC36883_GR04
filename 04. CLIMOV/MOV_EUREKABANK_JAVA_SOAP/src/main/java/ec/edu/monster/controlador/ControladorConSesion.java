@@ -1,8 +1,10 @@
 package ec.edu.monster.controlador;
 
+import ec.edu.monster.modelos.data.Cuenta;
 import ec.edu.monster.modelos.data.Resultado;
 import ec.edu.monster.modelos.data.Sesion;
 import ec.edu.monster.servicios.SesionServicio;
+import ec.edu.monster.utils.Formato;
 
 public abstract class ControladorConSesion {
 
@@ -35,6 +37,20 @@ public abstract class ControladorConSesion {
     public String getCuentaSesion() {
         Sesion actual = sesion.getSesion();
         return actual != null ? actual.getCuenta() : null;
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /**
+     * Moneda de la cuenta del cliente (USD, EUR, JPY o RUB) según la última consulta de su cuenta;
+     * null para el empleado o si todavía no se conoce.
+     */
+    public String monedaSesion() {
+        if (esEmpleado()) {
+            return null;
+        }
+        Cuenta cuenta = sesion.getCuentaCliente();
+        String codigo = cuenta == null ? "" : Formato.codigo(cuenta.getMoneda());
+        return codigo.isEmpty() ? null : codigo;
     }
 
     /** ECUD4 FA1: si el servidor rechazó el token, se borra la sesión local. */

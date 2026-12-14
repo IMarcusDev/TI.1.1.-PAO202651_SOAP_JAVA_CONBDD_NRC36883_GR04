@@ -5,8 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.TextView;
 import androidx.annotation.IdRes;
@@ -19,18 +17,15 @@ import com.google.android.material.textfield.TextInputLayout;
 import ec.edu.monster.AplicacionEureka;
 import ec.edu.monster.R;
 import ec.edu.monster.controlador.ControladorConSesion;
-import ec.edu.monster.controlador.ConversionControlador;
 import ec.edu.monster.controlador.OperacionControlador;
 import ec.edu.monster.modelos.data.Comprobante;
-import ec.edu.monster.modelos.data.Conversion;
+import ec.edu.monster.modelos.data.Cotizacion;
 import ec.edu.monster.modelos.data.Cuenta;
-import ec.edu.monster.modelos.data.Moneda;
 import ec.edu.monster.modelos.data.Resultado;
 import ec.edu.monster.modelos.data.SolicitudOperacion;
 import ec.edu.monster.modelos.data.ValidacionResultado;
 import ec.edu.monster.modelos.enums.TipoOperacion;
 import ec.edu.monster.utils.Formato;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -64,12 +59,6 @@ public class OperacionesFragment extends PestanaFragment {
     private TextView lblError;
     private MaterialButton btnRegistrar;
     private View prgRegistrar;
-    // revisado y aprobado por Marcos Escobar: moneda de recepción (ECUD3 FA11)
-    private TextInputLayout tilMoneda;
-    private AutoCompleteTextView txtMoneda;
-    private boolean monedasCargadas;
-    private boolean cargandoMonedas;
-    private String monedaPendiente;
 
     @Override
     protected ControladorConSesion controlador() {
@@ -108,9 +97,6 @@ public class OperacionesFragment extends PestanaFragment {
         lblError = vista.findViewById(R.id.lblError);
         btnRegistrar = vista.findViewById(R.id.btnRegistrar);
         prgRegistrar = vista.findViewById(R.id.prgRegistrar);
-        tilMoneda = vista.findViewById(R.id.tilMonedaRecepcion);
-        txtMoneda = vista.findViewById(R.id.txtMonedaRecepcion);
-        txtMoneda.setText(getString(R.string.op_sin_conversion), false);
 
         grupoTipo.addOnButtonCheckedListener((grupo, id, marcado) -> {
             if (marcado) {
@@ -140,14 +126,13 @@ public class OperacionesFragment extends PestanaFragment {
             seleccionar(pedido);
         }
         // revisado y aprobado por Marcos Escobar: «Transferir este monto» desde Conversión de moneda
+        // lleva solo el importe (y, para el empleado, la cuenta de origen)
         Bundle datos = principal().tomarDatosSolicitados();
         if (datos != null) {
             if (controlador.pideCuenta()) {
                 txtCuenta.setText(datos.getString(PrincipalActivity.EXTRA_CUENTA, ""));
             }
             txtImporte.setText(datos.getString(PrincipalActivity.EXTRA_IMPORTE, ""));
-            monedaPendiente = datos.getString(PrincipalActivity.EXTRA_MONEDA);
-            elegirMonedaPendiente();
         }
 
         if (!controlador.pideCuenta()) {
@@ -188,10 +173,7 @@ public class OperacionesFragment extends PestanaFragment {
         tilCuenta.setHint(transferencia ? R.string.op_cuenta_origen : R.string.op_cuenta);
         tilDestino.setVisibility(controlador.pideDestino(nuevo) ? View.VISIBLE : View.GONE);
         tilClave.setVisibility(controlador.pideClave(nuevo) ? View.VISIBLE : View.GONE);
-        tilMoneda.setVisibility(transferencia ? View.VISIBLE : View.GONE);
-        if (transferencia) {
-            cargarMonedas();
-        }
+        mostrarMonedaImporte();
         tilClave.setHint(transferencia ? R.string.op_clave_cuenta_origen : R.string.op_clave_cuenta);
         txtImporte.setImeOptions(controlador.pideClave(nuevo)
                 ? EditorInfo.IME_ACTION_NEXT
@@ -232,6 +214,16 @@ public class OperacionesFragment extends PestanaFragment {
                 ? getString(R.string.op_saldo_disponible, Formato.importe(cuenta.getSaldo(), cuenta.getMoneda()))
                 : "");
         lblSaldoOrigen.setVisibility(cuenta != null ? View.VISIBLE : View.GONE);
+        mostrarMonedaImporte();
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** «Importe (EUR)» con la moneda de la cuenta del cliente; en JPY, sin decimales. */
+    private void mostrarMonedaImporte() {
+        String moneda = controlador.monedaSesion();
+        tilImporte.setHint(moneda == null ? getString(R.string.op_importe) : getString(R.string.op_importe_moneda, moneda));
+        tilImporte.setHelperText(getString(Formato.decimales(moneda) == 0
+                ? R.string.op_importe_ayuda_jpy : R.string.op_importe_ayuda));
     }
 
     private void alRegistrar() {
@@ -252,70 +244,18 @@ public class OperacionesFragment extends PestanaFragment {
         }
 
         Campos.ocultarTeclado(btnRegistrar);
-        SolicitudOperacion solicitud = controlador.preparar(tipo, cuenta, destino, importe, clave, monedaElegida());
-        if (solicitud.conConversion()) {
-            estimar(solicitud);
-        } else {
-            confirmar(solicitud, null);
-        }
+        revisar(controlador.preparar(tipo, cuenta, destino, importe, clave));
     }
 
     // revisado y aprobado por Marcos Escobar
-    /** Monedas del servidor para el selector; la primera opción es la transferencia en dólares. */
-    private void cargarMonedas() {
-        if (monedasCargadas || cargandoMonedas) {
-            return;
-        }
-        cargandoMonedas = true;
-        tareas().ejecutar(controlador::monedasRecepcion, resultado -> {
-            cargandoMonedas = false;
-            if (!vistaActiva()) {
-                return;
-            }
-            List<String> opciones = new ArrayList<>();
-            opciones.add(getString(R.string.op_sin_conversion));
-            if (resultado.isExito()) {
-                for (Moneda moneda : resultado.getDatos()) {
-                    opciones.add(moneda.getEtiqueta());
-                }
-                monedasCargadas = true;
-                tilMoneda.setHelperText(getString(R.string.op_moneda_recepcion_ayuda));
-            } else {
-                tilMoneda.setHelperText(resultado.getMensaje());
-            }
-            txtMoneda.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, opciones));
-            elegirMonedaPendiente();
-        }, error -> cargandoMonedas = false);
-    }
-
-    // revisado y aprobado por Marcos Escobar
-    private void elegirMonedaPendiente() {
-        if (monedaPendiente == null || txtMoneda.getAdapter() == null) {
-            return;
-        }
-        for (int i = 0; i < txtMoneda.getAdapter().getCount(); i++) {
-            String opcion = String.valueOf(txtMoneda.getAdapter().getItem(i));
-            if (ConversionControlador.codigoMoneda(opcion).equals(monedaPendiente)) {
-                txtMoneda.setText(opcion, false);
-                monedaPendiente = null;
-                return;
-            }
-        }
-    }
-
-    // revisado y aprobado por Marcos Escobar
-    /** Código de la moneda elegida, o null si es la transferencia en dólares. */
-    private String monedaElegida() {
-        String texto = txtMoneda.getText().toString();
-        return texto.equals(getString(R.string.op_sin_conversion)) ? null : texto;
-    }
-
-    // revisado y aprobado por Marcos Escobar
-    /** ECUD3 FA11: pide el equivalente aproximado; si falla, el formulario muestra el mensaje. */
-    private void estimar(SolicitudOperacion solicitud) {
+    /**
+     * ECUD3 FA11: antes del resumen, cotiza la transferencia (o, para el empleado, lee la moneda de la
+     * cuenta del depósito o del retiro). Si falla, el formulario muestra el mensaje y no se confirma.
+     */
+    private void revisar(SolicitudOperacion solicitud) {
         registrando = true;
         mostrarCargando(true);
-        tareas().ejecutar(() -> controlador.estimar(solicitud), resultado -> {
+        tareas().ejecutar(() -> controlador.revisar(solicitud), resultado -> {
             registrando = false;
             if (!vistaActiva()) {
                 return;
@@ -326,7 +266,7 @@ public class OperacionesFragment extends PestanaFragment {
             } else if (!resultado.isExito()) {
                 mostrarError(resultado.getMensaje());
             } else {
-                confirmar(solicitud, resultado.getDatos());
+                confirmar(resultado.getDatos());
             }
         }, error -> {
             registrando = false;
@@ -357,8 +297,9 @@ public class OperacionesFragment extends PestanaFragment {
     }
 
     /** ECUD3 pasos 4 y 5: resumen de la operación para que el usuario la confirme. */
-    private void confirmar(SolicitudOperacion solicitud, @Nullable Conversion conversion) {
-        String importe = Formato.importe(solicitud.getImporte(), monedaConocida());
+    private void confirmar(SolicitudOperacion solicitud) {
+        // revisado y aprobado por Marcos Escobar: el importe va en la moneda de la cuenta (de origen)
+        String importe = Formato.importe(solicitud.getImporte(), solicitud.getMoneda());
         String resumen;
         switch (solicitud.getTipo()) {
             case DEPOSITO:
@@ -371,9 +312,10 @@ public class OperacionesFragment extends PestanaFragment {
                 resumen = getString(R.string.op_confirmar_transferencia, importe,
                         solicitud.getCuenta(), solicitud.getCuentaDestino());
         }
-        // revisado y aprobado por Marcos Escobar
-        if (conversion != null) {
-            resumen += "\n\n" + getString(R.string.op_equivalente_aproximado, Formato.equivalente(conversion.equivalente()));
+        // revisado y aprobado por Marcos Escobar: entre monedas, lo que recibirá el destino y la tasa
+        Cotizacion cotizacion = solicitud.getCotizacion();
+        if (solicitud.conConversion()) {
+            resumen += "\n\n" + getString(R.string.op_recibira, Formato.equivalente(cotizacion.acreditado()));
         }
 
         new MaterialAlertDialogBuilder(requireContext())
@@ -418,16 +360,11 @@ public class OperacionesFragment extends PestanaFragment {
             return;
         }
 
-        ComprobanteHoja.mostrar(requireContext(), resultado.getMensaje(), resultado.getDatos(), monedaConocida());
+        ComprobanteHoja.mostrar(requireContext(), resultado.getMensaje(), resultado.getDatos());
         limpiarFormulario();
         if (!controlador.pideCuenta()) {
             mostrarCuentaOrigen(controlador.cuentaClienteGuardada());
         }
-    }
-
-    private String monedaConocida() {
-        Cuenta cuenta = controlador.pideCuenta() ? null : controlador.cuentaClienteGuardada();
-        return cuenta != null ? cuenta.getMoneda() : null;
     }
 
     private void limpiarFormulario() {
@@ -435,7 +372,6 @@ public class OperacionesFragment extends PestanaFragment {
         txtDestino.setText("");
         txtImporte.setText("");
         txtClave.setText("");
-        txtMoneda.setText(getString(R.string.op_sin_conversion), false);
         Campos.limpiarErrores(tilCuenta, tilDestino, tilImporte, tilClave);
     }
 
@@ -456,7 +392,6 @@ public class OperacionesFragment extends PestanaFragment {
         txtDestino.setEnabled(!activo);
         txtImporte.setEnabled(!activo);
         txtClave.setEnabled(!activo);
-        tilMoneda.setEnabled(!activo);
     }
 
     private void mostrarError(String mensaje) {

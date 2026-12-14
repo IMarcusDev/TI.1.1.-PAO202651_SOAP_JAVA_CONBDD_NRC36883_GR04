@@ -19,7 +19,9 @@ final class ComprobanteHoja {
 
     private ComprobanteHoja() { }
 
-    static void mostrar(Context contexto, String mensaje, Comprobante comprobante, String moneda) {
+    // revisado y aprobado por Marcos Escobar: los importes van en la moneda de la cuenta (de origen)
+    static void mostrar(Context contexto, String mensaje, Comprobante comprobante) {
+        String moneda = comprobante.getMoneda();
         BottomSheetDialog hoja = new BottomSheetDialog(contexto);
         LayoutInflater inflador = LayoutInflater.from(contexto);
         View vista = inflador.inflate(R.layout.hoja_comprobante, null, false);
@@ -37,10 +39,12 @@ final class ComprobanteHoja {
         if (transferencia) {
             agregar(inflador, datos, R.string.comp_cuenta_destino, solicitud.getCuentaDestino());
         }
-        // revisado y aprobado por Marcos Escobar: lo enviado en dólares y el equivalente (ECUD3 FA11)
+        // revisado y aprobado por Marcos Escobar: entre monedas, lo debitado, lo acreditado y la tasa (ECUD3 FA11)
         if (comprobante.getEquivalente() != null) {
-            agregar(inflador, datos, R.string.comp_enviado, Formato.importe(solicitud.getImporte(), "USD"));
-            agregar(inflador, datos, R.string.comp_equivalente, Formato.equivalente(comprobante.getEquivalente()));
+            agregar(inflador, datos, R.string.comp_debitado, Formato.importe(solicitud.getImporte(), moneda));
+            agregar(inflador, datos, R.string.comp_acreditado, Formato.importe(comprobante.getEquivalente().getImporte(),
+                    comprobante.getEquivalente().getMoneda()));
+            agregar(inflador, datos, R.string.comp_tasa, Formato.tasaYFecha(comprobante.getEquivalente()));
         }
         agregar(inflador, datos, R.string.comp_numero, valor(comprobante.getNumeroMovimiento()));
         agregar(inflador, datos, R.string.comp_nuevo_saldo, Formato.importe(comprobante.getNuevoSaldo(), moneda));

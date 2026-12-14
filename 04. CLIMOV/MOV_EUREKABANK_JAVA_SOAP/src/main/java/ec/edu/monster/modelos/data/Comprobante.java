@@ -14,7 +14,7 @@ public class Comprobante {
         this(solicitud, numeroMovimiento, nuevoSaldo, fecha, null);
     }
 
-    // revisado y aprobado por Marcos Escobar: con el equivalente de una transferencia con conversión
+    // revisado y aprobado por Marcos Escobar: con lo acreditado en una transferencia entre monedas
     public Comprobante(SolicitudOperacion solicitud, String numeroMovimiento, BigDecimal nuevoSaldo, Date fecha,
                        Equivalente equivalente) {
         this.solicitud = solicitud;
@@ -42,8 +42,14 @@ public class Comprobante {
     }
 
     // revisado y aprobado por Marcos Escobar
-    /** Equivalente en la moneda de recepción, o null si la transferencia no tuvo conversión. */
+    /** Importe acreditado en la moneda del destino con la tasa, o null si la transferencia no tuvo conversión. */
     public Equivalente getEquivalente() {
         return equivalente;
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Moneda de la cuenta (de origen): la del importe debitado y la del nuevo saldo; null si no se conoce. */
+    public String getMoneda() {
+        return solicitud.getMoneda();
     }
 }

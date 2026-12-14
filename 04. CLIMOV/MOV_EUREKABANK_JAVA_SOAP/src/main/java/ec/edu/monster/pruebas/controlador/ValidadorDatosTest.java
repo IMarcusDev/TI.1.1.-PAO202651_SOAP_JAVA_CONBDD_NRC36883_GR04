@@ -45,4 +45,16 @@ public class ValidadorDatosTest {
         assertEquals("El importe debe ser mayor que cero y tener como máximo dos decimales",
                 ValidadorDatos.errorImporte("0"));
     }
+
+    // revisado y aprobado por Marcos Escobar: cuentas en JPY sin decimales
+    @Test
+    public void importeEnJpy_rechazaDecimales_yLasDemasMonedasNo() {
+        assertEquals(ValidadorDatos.IMPORTE_JPY, ValidadorDatos.errorImporte("100.50", "JPY"));
+        assertEquals(ValidadorDatos.IMPORTE_JPY, ValidadorDatos.errorImporte("0,5", "jpy"));
+        assertNull(ValidadorDatos.errorImporte("5000", "JPY"));
+        assertNull(ValidadorDatos.errorImporte("5000.00", "JPY"));
+        assertNull(ValidadorDatos.errorImporte("100.50", "EUR"));
+        assertNull(ValidadorDatos.errorImporte("100.50", null));
+        assertEquals("Ingrese el importe", ValidadorDatos.errorImporte("", "JPY"));
+    }
 }

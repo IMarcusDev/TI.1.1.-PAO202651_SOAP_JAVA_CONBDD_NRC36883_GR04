@@ -14,6 +14,8 @@ public class Movimiento {
     private final BigDecimal importe;
     private final String cuentaReferencia;
     private final Equivalente equivalente;
+    private final BigDecimal importeOrigen;
+    private final String monedaOrigen;
 
     public Movimiento(String numero, String fecha, String tipo, String accion,
                       BigDecimal importe, String cuentaReferencia) {
@@ -23,7 +25,15 @@ public class Movimiento {
     // revisado y aprobado por Marcos Escobar: con el equivalente de una transferencia con conversión (ECUD2 FA7)
     public Movimiento(String numero, String fecha, String tipo, String accion,
                       BigDecimal importe, String cuentaReferencia, Equivalente equivalente) {
+        this(numero, fecha, tipo, accion, importe, cuentaReferencia, equivalente, null, null);
+    }
+
+    // revisado y aprobado por Marcos Escobar: con lo enviado desde la cuenta de origen (cuentas multimoneda)
+    public Movimiento(String numero, String fecha, String tipo, String accion, BigDecimal importe,
+                      String cuentaReferencia, Equivalente equivalente, BigDecimal importeOrigen, String monedaOrigen) {
         this.equivalente = equivalente;
+        this.importeOrigen = importeOrigen;
+        this.monedaOrigen = monedaOrigen;
         this.numero = numero;
         this.fecha = fecha;
         this.tipo = tipo;
@@ -61,8 +71,20 @@ public class Movimiento {
     }
 
     // revisado y aprobado por Marcos Escobar
+    /** Lo que recibió el destino en una transferencia entre monedas (con la tasa), o null. */
     public Equivalente getEquivalente() {
         return equivalente;
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    /** Importe debitado en la moneda de origen de una transferencia entre monedas, o null. */
+    public BigDecimal getImporteOrigen() {
+        return importeOrigen;
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    public String getMonedaOrigen() {
+        return monedaOrigen;
     }
 
     public boolean tieneReferencia() {

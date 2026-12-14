@@ -207,7 +207,8 @@ public class MovimientosFragment extends PestanaFragment {
         lblNumero.setText(cuenta.getNumero());
         MovimientoVista.enlazarEstado(lblEstado, cuenta);
         lblTitular.setText(cuenta.getTitular().isEmpty() ? Formato.SIN_DATO : cuenta.getTitular());
-        lblSaldo.setText(Formato.importe(cuenta.getSaldo()));
+        // revisado y aprobado por Marcos Escobar: con los decimales de la moneda (ninguno en JPY)
+        lblSaldo.setText(Formato.monto(cuenta.getSaldo(), cuenta.getMoneda()));
         lblMoneda.setText(cuenta.getMoneda().isEmpty() ? Formato.SIN_DATO : cuenta.getMoneda());
 
         int cantidad = consulta.getMovimientos().size();

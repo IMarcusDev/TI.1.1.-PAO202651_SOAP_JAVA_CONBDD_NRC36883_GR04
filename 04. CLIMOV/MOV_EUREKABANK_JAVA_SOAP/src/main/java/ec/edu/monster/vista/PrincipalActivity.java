@@ -39,7 +39,6 @@ public class PrincipalActivity extends AppCompatActivity {
     static final String EXTRA_TRANSFERIR = "ec.edu.monster.transferir";
     static final String EXTRA_CUENTA = "ec.edu.monster.cuenta";
     static final String EXTRA_IMPORTE = "ec.edu.monster.importe";
-    static final String EXTRA_MONEDA = "ec.edu.monster.moneda";
     private Bundle datosSolicitados;
 
     @Override
@@ -117,14 +116,13 @@ public class PrincipalActivity extends AppCompatActivity {
     }
 
     // revisado y aprobado por Marcos Escobar
-    /** Intent que vuelve a esta pantalla con la transferencia lista (cuenta, importe y moneda de recepción). */
-    static Intent transferir(Context contexto, String cuenta, String importe, String moneda) {
+    /** Intent que vuelve a esta pantalla con la transferencia lista: cuenta de origen e importe. */
+    static Intent transferir(Context contexto, String cuenta, String importe) {
         return new Intent(contexto, PrincipalActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_TRANSFERIR, true)
                 .putExtra(EXTRA_CUENTA, cuenta)
-                .putExtra(EXTRA_IMPORTE, importe)
-                .putExtra(EXTRA_MONEDA, moneda);
+                .putExtra(EXTRA_IMPORTE, importe);
     }
 
     // revisado y aprobado por Marcos Escobar
