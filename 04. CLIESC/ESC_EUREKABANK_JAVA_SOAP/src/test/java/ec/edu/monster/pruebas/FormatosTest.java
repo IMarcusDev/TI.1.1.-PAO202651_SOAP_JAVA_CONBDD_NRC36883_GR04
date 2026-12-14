@@ -26,7 +26,7 @@ class FormatosTest {
 
     @Test
     void moneyHasDollarSignThousandsAndTwoDecimals() {
-        assertEquals("$ 1,250.00", Formatos.dinero(new BigDecimal("1250")));
+        assertEquals("1,250.00", Formatos.dinero(new BigDecimal("1250")));
         assertEquals("", Formatos.dinero(null));
     }
 

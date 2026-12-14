@@ -22,7 +22,7 @@ public class MovimientoServicioFalso implements MovimientoServicio {
     private String operacionRecibida;
     private String claveRecibida;
     private HistorialCuenta historial = new HistorialCuenta(
-            new HistorialCuenta.CuentaConsultada("00100001", "Ana Torres", "USD", "$ 1,250.00", "ACTIVO"),
+            new HistorialCuenta.CuentaConsultada("00100001", "Ana Torres", "USD", "1,250.00", "ACTIVO"),
             List.of());
 
     /** History returned by the next consultarMovimientos. */

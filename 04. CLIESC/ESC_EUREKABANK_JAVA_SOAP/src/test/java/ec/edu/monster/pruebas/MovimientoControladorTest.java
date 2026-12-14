@@ -56,7 +56,7 @@ class MovimientoControladorTest {
 
             vista.revisar(MovimientoForm.deposito("0002", "100"));
 
-            assertEquals("¿Depositar $ 100.00 en la cuenta 0002?", vista.getPregunta());
+            assertEquals("¿Depositar 100.00 en la cuenta 0002?", vista.getPregunta());
             assertEquals(0, servicio.getLlamadas());
             assertNull(vista.getComprobante());
         }

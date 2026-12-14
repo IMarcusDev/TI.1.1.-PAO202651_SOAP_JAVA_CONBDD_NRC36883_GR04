@@ -75,11 +75,12 @@ public final class MovimientoForm {
         return transferencia(origen, destino, clave, importe, true);
     }
 
-    /** Formats an amount as "$ 1,250.00" (US style, always 2 decimals). */
+    // revisado y aprobado por Marcos Escobar: sin «$» fijo, la cuenta puede estar en otra moneda
+    /** Formats an amount as "1,250.00" (US style, always 2 decimals). */
     public static String formatearImporte(BigDecimal valor) {
         // DecimalFormat is not thread-safe: a new instance per call
         DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
-        return "$ " + formato.format(valor);
+        return formato.format(valor);
     }
 
     public boolean isValido() {

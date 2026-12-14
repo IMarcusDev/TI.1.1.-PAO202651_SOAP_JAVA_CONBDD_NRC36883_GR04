@@ -15,7 +15,7 @@ class HistorialCuentaTest {
 
     private static HistorialCuenta.MovimientoConsultado movimiento(String numero) {
         return new HistorialCuenta.MovimientoConsultado(numero, "20/10/2026 10:00", "Depósito", "INGRESO",
-                "$ 10.00", "-");
+                "10.00", "-");
     }
 
     private static List<String> numeros(HistorialCuenta historial) {

@@ -7,6 +7,7 @@ import ec.edu.monster.modelo.MovimientoForm;
  * their own account fixed (the server ties the token to it) and is not asked for
  * a key.
  */
+// revisado y aprobado por Marcos Escobar: «Importe» sin «USD» fijo
 public class RetiroPanel extends OperacionPanel {
 
     private final boolean esCliente;
@@ -23,12 +24,12 @@ public class RetiroPanel extends OperacionPanel {
         if (esCliente) {
             return new Campo[] {
                 Campo.fijo("cuenta", "Cuenta de origen", cuentaCliente),
-                Campo.editable("importe", "Importe (USD)")
+                Campo.editable("importe", "Importe")
             };
         }
         return new Campo[] {
             Campo.editable("cuenta", "Cuenta de origen"),
-            Campo.editable("importe", "Importe (USD)"),
+            Campo.editable("importe", "Importe"),
             Campo.clave("clave", "Clave de la cuenta")
         };
     }

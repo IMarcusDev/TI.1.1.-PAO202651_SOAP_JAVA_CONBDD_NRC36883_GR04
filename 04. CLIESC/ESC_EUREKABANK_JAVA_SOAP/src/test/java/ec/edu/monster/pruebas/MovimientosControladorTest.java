@@ -65,7 +65,7 @@ class MovimientosControladorTest {
     @Test
     void accountWithoutMovementsIsShownAsAValidAnswer() {
         servicio.responderCon(new HistorialCuenta(
-                new HistorialCuenta.CuentaConsultada("00100004", "Luis", "USD", "$ 0.00", "ACTIVO"),
+                new HistorialCuenta.CuentaConsultada("00100004", "Luis", "USD", "0.00", "ACTIVO"),
                 List.of()));
         vista.escribirCuenta("00100004");
 

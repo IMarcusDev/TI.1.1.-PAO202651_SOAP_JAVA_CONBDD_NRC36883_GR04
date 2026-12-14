@@ -135,9 +135,9 @@ class MovimientoFormTest {
 
     @Test
     void amountIsFormattedUsStyleWithTwoDecimals() {
-        assertEquals("$ 1,250.00", MovimientoForm.formatearImporte(new BigDecimal("1250")));
-        assertEquals("$ 0.50", MovimientoForm.formatearImporte(new BigDecimal("0.5")));
-        assertEquals("$ 150.00", MovimientoForm.transferencia("1", "2", "150").getImporteFormateado());
+        assertEquals("1,250.00", MovimientoForm.formatearImporte(new BigDecimal("1250")));
+        assertEquals("0.50", MovimientoForm.formatearImporte(new BigDecimal("0.5")));
+        assertEquals("150.00", MovimientoForm.transferencia("1", "2", "150").getImporteFormateado());
     }
 
     @Test
@@ -148,7 +148,7 @@ class MovimientoFormTest {
         assertEquals("Depósito", comprobante.operacion());
         assertEquals("", comprobante.cuentaOrigen());
         assertEquals("0004", comprobante.cuentaDestino());
-        assertEquals("$ 100.00", comprobante.importe());
+        assertEquals("100.00", comprobante.importe());
         assertEquals(101, comprobante.idMovimiento());
         assertEquals("Depósito registrado", comprobante.mensaje());
         assertFalse(comprobante.fecha().isBlank());
@@ -173,6 +173,6 @@ class MovimientoFormTest {
         assertEquals("Transferencia", comprobante.operacion());
         assertEquals("0001", comprobante.cuentaOrigen());
         assertEquals("0002", comprobante.cuentaDestino());
-        assertEquals("$ 25.50", comprobante.importe());
+        assertEquals("25.50", comprobante.importe());
     }
 }

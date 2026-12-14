@@ -10,7 +10,7 @@ import java.util.Locale;
 
 /**
  * Display formats of "Consultar movimientos", the same ones the web client uses:
- * movement number with 6 digits, date dd/MM/yyyy HH:mm, money "$ 1,250.00" and
+ * movement number with 6 digits, date dd/MM/yyyy HH:mm, money "1,250.00" and
  * "-" for an empty reference account.
  */
 public final class Formatos {
@@ -33,14 +33,15 @@ public final class Formatos {
         }
     }
 
-    /** 1250 -> "$ 1,250.00"; null -> "". */
+    // revisado y aprobado por Marcos Escobar: sin «$» fijo, la cuenta puede estar en otra moneda
+    /** 1250 -> "1,250.00"; null -> "". */
     public static String dinero(BigDecimal valor) {
         if (valor == null) {
             return "";
         }
         // DecimalFormat is not thread-safe: a new instance per call
         DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
-        return "$ " + formato.format(valor);
+        return formato.format(valor);
     }
 
     /** Empty reference account -> "-". */

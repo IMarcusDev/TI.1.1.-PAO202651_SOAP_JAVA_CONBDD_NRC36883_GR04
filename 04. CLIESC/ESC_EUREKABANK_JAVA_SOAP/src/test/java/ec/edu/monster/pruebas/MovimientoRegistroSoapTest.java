@@ -91,14 +91,14 @@ class MovimientoRegistroSoapTest {
         HistorialCuenta historial = servicio.consultarMovimientos(FakeLoginWebService.TOKEN_CLIENTE, "00100001");
 
         assertEquals("consultarMovimientos|" + FakeLoginWebService.TOKEN_CLIENTE + "|00100001", fake.ultimaLlamada);
-        assertEquals(new HistorialCuenta.CuentaConsultada("00100001", "Ana Torres", "USD", "$ 1,250.00", "ACTIVO"),
+        assertEquals(new HistorialCuenta.CuentaConsultada("00100001", "Ana Torres", "USD", "1,250.00", "ACTIVO"),
                 historial.cuenta());
         // Newest first: the server sends 3 then 7.
         assertEquals(List.of(
                 new HistorialCuenta.MovimientoConsultado("000007", "28/10/2026 11:20", "Transferencia", "SALIDA",
-                        "$ 200.00", "00100002"),
+                        "200.00", "00100002"),
                 new HistorialCuenta.MovimientoConsultado("000003", "20/10/2026 10:00", "Depósito", "INGRESO",
-                        "$ 600.00", "-")),
+                        "600.00", "-")),
                 historial.movimientos());
         assertFalse(historial.movimientos().get(0).esIngreso());
         assertTrue(historial.movimientos().get(1).esIngreso());
@@ -109,7 +109,7 @@ class MovimientoRegistroSoapTest {
     void accountWithoutMovementsReturnsAnEmptyList() throws ServicioException {
         HistorialCuenta historial = servicio.consultarMovimientos(TOKEN, "00100004");
 
-        assertEquals("$ 0.00", historial.cuenta().saldo());
+        assertEquals("0.00", historial.cuenta().saldo());
         assertTrue(historial.sinMovimientos());
     }
 

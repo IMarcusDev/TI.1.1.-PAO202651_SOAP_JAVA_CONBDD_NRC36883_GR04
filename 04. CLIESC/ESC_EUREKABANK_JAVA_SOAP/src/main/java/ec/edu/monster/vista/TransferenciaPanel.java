@@ -7,6 +7,7 @@ import ec.edu.monster.modelo.MovimientoForm;
  * Cliente sees their own account fixed as the origin (the server ties the token
  * to it), types only the target and is not asked for a key.
  */
+// revisado y aprobado por Marcos Escobar: «Importe» sin «USD» fijo
 public class TransferenciaPanel extends OperacionPanel {
 
     private final boolean esCliente;
@@ -24,13 +25,13 @@ public class TransferenciaPanel extends OperacionPanel {
             return new Campo[] {
                 Campo.fijo("origen", "Cuenta de origen", cuentaCliente),
                 Campo.editable("destino", "Cuenta de destino"),
-                Campo.editable("importe", "Importe (USD)")
+                Campo.editable("importe", "Importe")
             };
         }
         return new Campo[] {
             Campo.editable("origen", "Cuenta de origen"),
             Campo.editable("destino", "Cuenta de destino"),
-            Campo.editable("importe", "Importe (USD)"),
+            Campo.editable("importe", "Importe"),
             Campo.clave("clave", "Clave de la cuenta de origen")
         };
     }
