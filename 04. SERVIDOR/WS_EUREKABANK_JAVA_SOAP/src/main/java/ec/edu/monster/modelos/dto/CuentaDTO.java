@@ -9,9 +9,6 @@ import java.math.BigDecimal;
  */
 //revisado y aprovado por Marcos Escobar
 public class CuentaDTO {
-  // La base de datos no guarda la moneda: EurekaBank trabaja solo en dólares.
-  public static final String MONEDA = "USD";
-
   private String numeroCuenta;
   private String titular;
   private String moneda;
@@ -21,10 +18,11 @@ public class CuentaDTO {
   public CuentaDTO() {
   }
 
-  public CuentaDTO(String numeroCuenta, String titular, double saldo, String estadoCuenta) {
+  // revisado y aprobado por Marcos Escobar: la moneda es la de la cuenta (CUENTAS.MONEDA_CUENTA).
+  public CuentaDTO(String numeroCuenta, String titular, double saldo, String estadoCuenta, String moneda) {
     this.numeroCuenta = numeroCuenta;
     this.titular = titular;
-    this.moneda = MONEDA;
+    this.moneda = moneda;
     this.saldo = MovimientoDTO.monto(saldo);
     this.estadoCuenta = estadoCuenta;
   }

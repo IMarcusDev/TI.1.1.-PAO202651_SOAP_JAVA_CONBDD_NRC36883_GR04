@@ -29,8 +29,10 @@ import java.util.regex.Pattern;
  * Pagos con códigos QR (Parte 2 del taller Mashup): establecimientos, lectura del QR,
  * pago, comprobante, historial y anulación.
  *
- * Todo es en dólares (USD): la base no guarda otra moneda, así que el caso QR12
- * "Monedas diferentes" no puede ocurrir. El cliente paga siempre desde la cuenta de
+ * revisado y aprobado por Marcos Escobar
+ * Todo es en dólares (USD): las cuentas pueden estar en USD, EUR, JPY o RUB, pero solo una
+ * cuenta en USD puede ser receptora de un establecimiento o pagar con QR (CUENTA_NO_USD,
+ * QR_SOLO_USD), así que el caso QR12 "Monedas diferentes" no puede ocurrir. El cliente paga siempre desde la cuenta de
  * su sesión (pagarQr no recibe cuenta de origen), así que el caso QR08 "Seleccionar
  * cuenta ajena" tampoco puede ocurrir.
  */
@@ -69,6 +71,9 @@ public class PagoQrController {
   public static final String CORREO_INVALIDO = "El correo electrónico no es válido";
   public static final String CAMPO_OBLIGATORIO = "El campo %s es obligatorio";
   public static final String CAMPO_LARGO = "El campo %s supera los %d caracteres";
+  // revisado y aprobado por Marcos Escobar
+  public static final String CUENTA_NO_USD = "La cuenta receptora debe estar en USD";
+  public static final String QR_SOLO_USD = "El pago con QR solo está disponible para cuentas en USD";
 
   private static final Pattern RUC = Pattern.compile("\\d{13}");
   private static final Pattern CORREO = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
@@ -90,9 +95,12 @@ public class PagoQrController {
 
     return enTransaccion(connection -> {
       // La fila de la cuenta queda bloqueada: dos registros con la misma cuenta se esperan.
-      MovimientoController.bloquear(
+      Cuenta receptora = MovimientoController.bloquear(
         connection, nuevo.cuentaReceptora(), MovimientoController.CUENTA_NO_EXISTE, MovimientoController.CUENTA_INACTIVA
       );
+      // revisado y aprobado por Marcos Escobar: los pagos con QR son en dólares.
+      if (!MONEDA.equals(receptora.getMoneda()))
+        throw new Exception(CUENTA_NO_USD);
       if (establecimientoRepo.existeRuc(connection, nuevo.ruc()))
         throw new Exception(RUC_DUPLICADO);
       if (establecimientoRepo.existeCuentaReceptora(connection, nuevo.cuentaReceptora()))
@@ -131,6 +139,10 @@ public class PagoQrController {
     Sesion sesion, String contenidoQr, BigDecimal importe, String claveIdempotencia
   ) throws Exception {
     autorizarCliente(sesion);
+    // revisado y aprobado por Marcos Escobar: solo desde una cuenta en USD (antes del importe).
+    Cuenta propia = MovimientoController.buscarCuenta(sesion.codigo());
+    if (propia != null && !MONEDA.equals(propia.getMoneda()))
+      throw new Exception(QR_SOLO_USD);
     validarClaveIdempotencia(claveIdempotencia);
 
     String clave = claveIdempotencia.trim();
@@ -156,6 +168,11 @@ public class PagoQrController {
         Cuenta[] cuentas = bloquearCuentas(connection, origenId, e.cuentaReceptora());
         Cuenta origen = cuentas[0];
         Cuenta comercio = cuentas[1];
+        // revisado y aprobado por Marcos Escobar: se vuelve a comprobar con las filas bloqueadas.
+        if (!MONEDA.equals(origen.getMoneda()))
+          throw new Exception(QR_SOLO_USD);
+        if (!MONEDA.equals(comercio.getMoneda()))
+          throw new Exception(CUENTA_NO_USD);
 
         // A simultaneous resubmit may have committed while this one waited for the lock:
         // abort so the catch below answers with that payment instead of "Saldo insuficiente".

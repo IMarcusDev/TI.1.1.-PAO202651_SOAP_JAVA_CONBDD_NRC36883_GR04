@@ -63,10 +63,11 @@ class FrankfurterProviderTest {
   void leeTasaYFechaDeLaRespuesta() throws Exception {
     cuerpo = "{\"date\":\"2026-12-11\",\"base\":\"USD\",\"quote\":\"EUR\",\"rate\":0.8625}";
 
-    TasaCambio tasa = proveedor(Duration.ofSeconds(5)).obtenerTasa("eur");
+    TasaCambio tasa = proveedor(Duration.ofSeconds(5)).obtenerTasa("usd", "eur");
 
     assertEquals("/v2/rate/USD/EUR", ruta.get());
-    assertEquals("EUR", tasa.moneda());
+    assertEquals("USD", tasa.origen());
+    assertEquals("EUR", tasa.destino());
     assertEquals(0, tasa.tasa().compareTo(new java.math.BigDecimal("0.8625")));
     assertEquals(LocalDate.of(2026, 12, 11), tasa.fecha());
     assertEquals("Frankfurter", tasa.proveedor());
@@ -76,57 +77,76 @@ class FrankfurterProviderTest {
   void monedaQueElProveedorNoReconoceEsNoAdmitida() {
     estado = 422;
     cuerpo = "{\"status\":422,\"message\":\"invalid currency: XYZ\"}";
-    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("XYZ"));
+    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("USD", "XYZ"));
   }
 
   @Test
   void respuesta404EsMonedaNoAdmitida() {
     estado = 404;
-    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("ABC"));
+    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("USD", "ABC"));
   }
 
   @Test
   void errorDelServidorEsTasaNoDisponible() {
     estado = 500;
-    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("EUR"));
+    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("USD", "EUR"));
   }
 
   @Test
   void tiempoAgotadoEsTasaNoDisponible() {
     demoraMs = 1500;
     cuerpo = "{\"date\":\"2026-12-11\",\"rate\":0.86}";
-    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> proveedor(Duration.ofMillis(300)).obtenerTasa("EUR"));
+    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> proveedor(Duration.ofMillis(300)).obtenerTasa("USD", "EUR"));
+  }
+
+  // revisado y aprobado por Marcos Escobar: la tasa se pide por par (mantenimiento multimoneda).
+  @Test
+  void pideElParDeMonedasEnLaRuta() throws Exception {
+    cuerpo = "{\"date\":\"2026-12-14\",\"base\":\"EUR\",\"quote\":\"JPY\",\"rate\":174.47}";
+
+    TasaCambio tasa = proveedor(Duration.ofSeconds(5)).obtenerTasa("EUR", "jpy");
+
+    assertEquals("/v2/rate/EUR/JPY", ruta.get());
+    assertEquals("EUR", tasa.origen());
+    assertEquals("JPY", tasa.destino());
+    assertEquals(0, tasa.tasa().compareTo(new java.math.BigDecimal("174.47")));
+  }
+
+  @Test
+  void monedaDeOrigenConFormatoInvalidoNoSeConsulta() {
+    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("U$", "EUR"));
+    assertEquals(null, ruta.get());
   }
 
   @Test
   void codigoConFormatoInvalidoNoSeConsulta() {
-    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("E/R"));
+    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> proveedor(Duration.ofSeconds(5)).obtenerTasa("USD", "E/R"));
     assertEquals(null, ruta.get());
   }
 
   @Test
   void respuestaSinTasaNoSeUsa() {
     assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE,
-      () -> FrankfurterProvider.leer("{\"date\":\"2026-12-11\"}", "EUR"));
+      () -> FrankfurterProvider.leer("{\"date\":\"2026-12-11\"}", "USD", "EUR"));
   }
 
   @Test
   void tasaCeroONegativaNoSeUsa() {
     assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE,
-      () -> FrankfurterProvider.leer("{\"date\":\"2026-12-11\",\"rate\":0}", "EUR"));
+      () -> FrankfurterProvider.leer("{\"date\":\"2026-12-11\",\"rate\":0}", "USD", "EUR"));
     assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE,
-      () -> FrankfurterProvider.leer("{\"date\":\"2026-12-11\",\"rate\":-1.5}", "EUR"));
+      () -> FrankfurterProvider.leer("{\"date\":\"2026-12-11\",\"rate\":-1.5}", "USD", "EUR"));
   }
 
   @Test
   void fechaInvalidaNoSeUsa() {
     assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE,
-      () -> FrankfurterProvider.leer("{\"date\":\"2026-13-45\",\"rate\":0.9}", "EUR"));
+      () -> FrankfurterProvider.leer("{\"date\":\"2026-13-45\",\"rate\":0.9}", "USD", "EUR"));
   }
 
   @Test
   void tasaEnNotacionCientificaSeLee() throws Exception {
-    TasaCambio tasa = FrankfurterProvider.leer("{\"rate\":1.5E2,\"date\":\"2026-12-11\"}", "JPY");
+    TasaCambio tasa = FrankfurterProvider.leer("{\"rate\":1.5E2,\"date\":\"2026-12-11\"}", "USD", "JPY");
     assertEquals(0, tasa.tasa().compareTo(new java.math.BigDecimal("150")));
   }
 }

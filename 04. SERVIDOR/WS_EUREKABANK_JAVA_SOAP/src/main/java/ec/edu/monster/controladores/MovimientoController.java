@@ -26,17 +26,20 @@ import java.sql.SQLException;
 import ec.edu.monster.modelos.data.Conversion;
 import ec.edu.monster.modelos.interfaces.ConversionRepository;
 import ec.edu.monster.modelos.repositorios.ConversionImplRepository;
+import ec.edu.monster.servicios.Monedas;
 
 /**
  *
  * @author Mateo Sosa
  */
 public class MovimientoController {
-  private static final MovimientoRepository repository = new MovimientoImplRepository();
-  private static final CuentaRepository cuentaRepo = new CuentaImplRepository();
-  private static final LoginRepository loginRepo = new LoginImplRepository();
   // revisado y aprobado por Marcos Escobar
-  private static final ConversionRepository conversionRepo = new ConversionImplRepository();
+  // Ya no son final: las pruebas los reemplazan con usarRepositorios (repositorios en memoria).
+  private static volatile MovimientoRepository repository = new MovimientoImplRepository();
+  private static volatile CuentaRepository cuentaRepo = new CuentaImplRepository();
+  private static volatile LoginRepository loginRepo = new LoginImplRepository();
+  // revisado y aprobado por Marcos Escobar
+  private static volatile ConversionRepository conversionRepo = new ConversionImplRepository();
 
   //revisado y aprovado por Marcos Escobar
   public static final String TOKEN_INVALIDO = "Token inválido o sesión expirada";
@@ -49,6 +52,48 @@ public class MovimientoController {
   public static final String CLAVE_INCORRECTA = "Clave de cuenta incorrecta";
   public static final String IMPORTE_INVALIDO = "El importe debe ser mayor que cero y tener como máximo dos decimales";
   public static final String ERROR_REGISTRO = "No se pudo registrar la operación, intente nuevamente";
+  // revisado y aprobado por Marcos Escobar
+  public static final String IMPORTE_JPY = "El importe en JPY no admite decimales";
+  public static final String SALDO_INSUFICIENTE = "Saldo insuficiente";
+  public static final String COTIZACION_OK = "Cotización realizada correctamente";
+
+  // revisado y aprobado por Marcos Escobar
+  /** Cuentas ya validadas por validarDatos (la de destino es null si no es transferencia). */
+  public record CuentasValidadas(Cuenta cuenta, Cuenta destino) {
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Resultado de cotizarTransferencia: monedas de las dos cuentas, importe debitado y, si
+   * las monedas son distintas, la conversión (tasa, fecha e importe acreditado).
+   */
+  public record Cotizacion(String monedaOrigen, String monedaDestino, BigDecimal importe, Conversion conversion) {
+    public boolean conConversion() {
+      return conversion != null;
+    }
+
+    public BigDecimal importeConvertido() {
+      return conversion == null ? importe : conversion.getImporteConvertido();
+    }
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Solo para las pruebas: reemplaza los repositorios por otros en memoria.
+  static void usarRepositorios(
+    MovimientoRepository movimientos, CuentaRepository cuentas, LoginRepository login, ConversionRepository conversiones
+  ) {
+    repository = movimientos;
+    cuentaRepo = cuentas;
+    loginRepo = login;
+    conversionRepo = conversiones;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  static void restaurarRepositorios() {
+    usarRepositorios(
+      new MovimientoImplRepository(), new CuentaImplRepository(), new LoginImplRepository(), new ConversionImplRepository()
+    );
+  }
 
   public static List<Movimiento> getMovimientosByUserId(String id) throws Exception {
     return MovimientoController.repository.getMovimientosByUserId(id);
@@ -57,6 +102,7 @@ public class MovimientoController {
   //revisado y aprovado por Marcos Escobar
   // Las validaciones originales se mantienen; la actualización del saldo y el registro
   // del movimiento ahora van en una sola transacción con la fila de la cuenta bloqueada.
+  // revisado y aprobado por Marcos Escobar: el importe va en la moneda de la cuenta (JPY sin decimales).
   public static Movimiento registerDeposito(Movimiento m) throws Exception {
     if (!m.getTipo().equals("DEPOSITO"))
       throw new Exception("El movimiento no es depósito");
@@ -71,6 +117,7 @@ public class MovimientoController {
     return enTransaccion(connection -> {
       // Cuenta existente y activa
       Cuenta destino = bloquear(connection, m.getCuentaDestino(), CUENTA_NO_EXISTE, CUENTA_INACTIVA);
+      validarImporteEnMoneda(BigDecimal.valueOf(m.getValor()), destino.getMoneda());
       destino.setSaldo(destino.getSaldo() + m.getValor());
 
       cuentaRepo.updateCuenta(connection, destino);
@@ -82,6 +129,7 @@ public class MovimientoController {
   }
 
   //revisado y aprovado por Marcos Escobar
+  // revisado y aprobado por Marcos Escobar: el importe va en la moneda de la cuenta (JPY sin decimales).
   public static Movimiento registerRetiro(Movimiento m) throws Exception {
     if (!m.getTipo().equals("RETIRO"))
       throw new Exception("El movimiento no es retiro");
@@ -94,10 +142,11 @@ public class MovimientoController {
     return enTransaccion(connection -> {
       // Cuenta existente y activa
       Cuenta origen = bloquear(connection, m.getCuentaOrigen(), CUENTA_NO_EXISTE, CUENTA_INACTIVA);
+      validarImporteEnMoneda(BigDecimal.valueOf(m.getValor()), origen.getMoneda());
 
       // Cuenta con plata (se revisa con la fila bloqueada)
       if (m.getValor() > origen.getSaldo())
-        throw new Exception("Saldo insuficiente");
+        throw new Exception(SALDO_INSUFICIENTE);
 
       origen.setSaldo(origen.getSaldo() - m.getValor());
       cuentaRepo.updateCuenta(connection, origen);
@@ -109,14 +158,10 @@ public class MovimientoController {
   }
 
   //revisado y aprovado por Marcos Escobar
-  public static Movimiento registerTransferencia(Movimiento m) throws Exception {
-    return registerTransferencia(m, null);
-  }
-
   // revisado y aprobado por Marcos Escobar
-  // Con conversión, la fila de CONVERSIONES entra en la misma transacción que el movimiento
-  // (RQF-003.1): si una falla, no queda ninguna de las dos.
-  private static Movimiento registerTransferencia(Movimiento m, Conversion conversion) throws Exception {
+  // Operación heredada (transferencia): entre cuentas de distinta moneda convierte igual que
+  // registrarTransferencia; ningún camino mueve dinero entre monedas sin conversión.
+  public static Movimiento registerTransferencia(Movimiento m) throws Exception {
     if (!m.getTipo().equals("TRANSFERENCIA"))
       throw new Exception("El movimiento no es transferencia");
     if (m.getValor() <= 0)
@@ -128,6 +173,19 @@ public class MovimientoController {
     if (m.getCuentaOrigen() == null)
       throw new Exception(CUENTA_NO_EXISTE);
 
+    Cuenta origen = cuentaValida(m.getCuentaOrigen(), CUENTA_NO_EXISTE, CUENTA_INACTIVA);
+    Cuenta destino = cuentaValida(m.getCuentaDestino(), DESTINO_NO_EXISTE, DESTINO_INACTIVO);
+    BigDecimal importe = BigDecimal.valueOf(m.getValor());
+    validarImporteEnMoneda(importe, origen.getMoneda());
+
+    return transferir(m, conversionPara(origen, destino, importe));
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Con conversión, la fila de CONVERSIONES entra en la misma transacción que el movimiento
+  // (RQF-003.1): si una falla, no queda ninguna de las dos. El origen se debita en su moneda
+  // y el destino recibe el importe convertido a la suya.
+  private static Movimiento transferir(Movimiento m, Conversion conversion) throws Exception {
     return enTransaccion(connection -> {
       // Cuentas existentes y activas. Se bloquean en orden de número para que dos
       // transferencias cruzadas no se esperen mutuamente.
@@ -141,14 +199,21 @@ public class MovimientoController {
         origen = bloquear(connection, m.getCuentaOrigen(), CUENTA_NO_EXISTE, CUENTA_INACTIVA);
       }
 
+      // Las monedas no cambian, pero se comprueba que la conversión corresponda a estas cuentas.
+      boolean distintas = !origen.getMoneda().equals(destino.getMoneda());
+      if (distintas != (conversion != null))
+        throw new Exception(ERROR_REGISTRO);
+
       // Cuenta origen con plata
       if (m.getValor() > origen.getSaldo())
-        throw new Exception("Saldo insuficiente");
+        throw new Exception(SALDO_INSUFICIENTE);
+
+      double acreditado = conversion == null ? m.getValor() : conversion.getImporteConvertido().doubleValue();
 
       origen.setSaldo(origen.getSaldo() - m.getValor());
       cuentaRepo.updateCuenta(connection, origen);
 
-      destino.setSaldo(destino.getSaldo() + m.getValor());
+      destino.setSaldo(destino.getSaldo() + acreditado);
       cuentaRepo.updateCuenta(connection, destino);
 
       Movimiento registrado = MovimientoController.repository.registerMovimiento(connection, m);
@@ -167,6 +232,10 @@ public class MovimientoController {
   //revisado y aprovado por Marcos Escobar
   // Operaciones del ERS (registrarDeposito, registrarRetiro, registrarTransferencia):
   // revisa el perfil, el importe y la clave de la cuenta, y registra con los métodos de arriba.
+  // revisado y aprobado por Marcos Escobar
+  // Las reglas van en el orden de RQF-005 (validarDatos). Entre cuentas de distinta moneda la
+  // tasa se obtiene después de validar y antes de abrir la transacción (RQF-003.1): sin tasa
+  // no se registra nada.
   public static Movimiento registrar(
     Sesion sesion,
     String tipo,
@@ -176,50 +245,87 @@ public class MovimientoController {
     String clave
   ) throws Exception {
     autorizar(sesion, tipo, cuentaOrigen);
-    validarImporte(importe);
-
-    // El empleado opera con la clave de la cuenta que le entrega el cliente.
-    if (!sesion.esCliente() && !tipo.equals("DEPOSITO"))
-      validarClaveCuenta(cuentaOrigen, clave);
+    CuentasValidadas cuentas = validarDatos(sesion, tipo, cuentaOrigen, cuentaDestino, importe, clave, true);
 
     double valor = importe.doubleValue();
 
     return switch (tipo) {
       case "DEPOSITO" -> registerDeposito(new Movimiento("0", tipo, sesion.codigo(), cuentaOrigen, valor));
       case "RETIRO" -> registerRetiro(new Movimiento("0", tipo, cuentaOrigen, null, valor));
-      default -> registerTransferencia(new Movimiento("0", tipo, cuentaOrigen, cuentaDestino, valor));
+      default -> transferir(
+        new Movimiento("0", tipo, cuentaOrigen, cuentaDestino, valor),
+        conversionPara(cuentas.cuenta(), cuentas.destino(), importe)
+      );
     };
   }
 
   // revisado y aprobado por Marcos Escobar
-  // registrarTransferenciaConversion (ECUD3, alterno 11): mismas validaciones que la
-  // transferencia; la tasa se obtiene después de validar los datos y antes de abrir la
-  // transacción, así que sin tasa no se registra nada. El dinero se mueve en USD.
-  public static Movimiento registrarConConversion(
-    Sesion sesion,
-    String cuentaOrigen,
-    String cuentaDestino,
-    BigDecimal importe,
-    String clave,
-    String monedaDestino
-  ) throws Exception {
+  // cotizarTransferencia (ECUD3, alterno 11): mismas reglas que la transferencia salvo la
+  // clave, y no escribe en la base. Con monedas iguales no pide tasa e informa el mismo importe.
+  public static Cotizacion cotizar(Sesion sesion, String cuentaOrigen, String cuentaDestino, BigDecimal importe)
+    throws Exception {
     autorizar(sesion, "TRANSFERENCIA", cuentaOrigen);
+    CuentasValidadas cuentas = validarDatos(sesion, "TRANSFERENCIA", cuentaOrigen, cuentaDestino, importe, null, false);
+
+    String monedaOrigen = cuentas.cuenta().getMoneda();
+    String monedaDestino = cuentas.destino().getMoneda();
+    return new Cotizacion(
+      monedaOrigen,
+      monedaDestino,
+      Monedas.redondear(importe, monedaOrigen),
+      conversionPara(cuentas.cuenta(), cuentas.destino(), importe)
+    );
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Validar Datos de la Operación (RQF-005, ECUD5), en este orden: importe; cuenta (u origen)
+   * existente y ACTIVO; sin decimales si está en JPY; clave si registra un empleado (retiro y
+   * transferencia); saldo (retiro y transferencia), y cuenta de destino (existe, ACTIVO y
+   * distinta). Lee sin bloquear: dentro de la transacción se vuelve a comprobar todo.
+   */
+  public static CuentasValidadas validarDatos(
+    Sesion sesion, String tipo, String cuentaId, String destinoId, BigDecimal importe, String clave, boolean conClave
+  ) throws Exception {
     validarImporte(importe);
 
-    if (!sesion.esCliente())
-      validarClaveCuenta(cuentaOrigen, clave);
-    if (cuentaDestino == null || cuentaDestino.isBlank())
-      throw new Exception(DESTINO_NO_EXISTE);
-    if (cuentaDestino.equals(cuentaOrigen))
-      throw new Exception(CUENTAS_IGUALES);
+    Cuenta cuenta = cuentaValida(cuentaId, CUENTA_NO_EXISTE, CUENTA_INACTIVA);
+    validarImporteEnMoneda(importe, cuenta.getMoneda());
 
-    String moneda = ConversionController.validarMoneda(monedaDestino);
-    Conversion conversion = ConversionController.calcular(importe, ConversionController.obtenerTasa(moneda));
+    // El empleado opera con la clave de la cuenta que le entrega el cliente.
+    if (conClave && !sesion.esCliente() && !tipo.equals("DEPOSITO"))
+      validarClaveCuenta(cuentaId, clave);
 
-    return registerTransferencia(
-      new Movimiento("0", "TRANSFERENCIA", cuentaOrigen, cuentaDestino, importe.doubleValue()),
-      conversion
+    if (!tipo.equals("DEPOSITO") && importe.compareTo(BigDecimal.valueOf(cuenta.getSaldo())) > 0)
+      throw new Exception(SALDO_INSUFICIENTE);
+
+    Cuenta destino = null;
+    if (tipo.equals("TRANSFERENCIA")) {
+      if (destinoId == null || destinoId.isBlank())
+        throw new Exception(DESTINO_NO_EXISTE);
+      if (destinoId.equals(cuentaId))
+        throw new Exception(CUENTAS_IGUALES);
+      destino = cuentaValida(destinoId, DESTINO_NO_EXISTE, DESTINO_INACTIVO);
+    }
+    return new CuentasValidadas(cuenta, destino);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Conversión de una transferencia (RQF-003.1): null si las dos cuentas tienen la misma
+   * moneda. Si el importe acreditado redondea a cero (por ejemplo 0,01 RUB a USD), se rechaza
+   * con el mensaje del importe: el destino no puede recibir 0.
+   */
+  static Conversion conversionPara(Cuenta origen, Cuenta destino, BigDecimal importe) throws Exception {
+    if (origen.getMoneda().equals(destino.getMoneda()))
+      return null;
+
+    Conversion conversion = ConversionController.calcular(
+      importe, ConversionController.obtenerTasa(origen.getMoneda(), destino.getMoneda())
     );
+    if (conversion.getImporteConvertido().signum() <= 0)
+      throw new Exception(IMPORTE_INVALIDO);
+    return conversion;
   }
 
   //revisado y aprovado por Marcos Escobar
@@ -237,13 +343,35 @@ public class MovimientoController {
     if (sesion.esCliente() && !sesion.codigo().equals(cuenta))
       throw new Exception(NO_PERMITIDA);
 
+    Cuenta datos = buscarCuenta(cuenta);
+    if (datos == null)
+      throw new Exception(CUENTA_NO_EXISTE);
+    return datos;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Lectura sin bloqueo: null si la cuenta no existe; un error de conexión es «Servicio no
+  // disponible». También la usan los pagos con QR.
+  public static Cuenta buscarCuenta(String id) throws Exception {
+    if (id == null || id.isBlank())
+      return null;
     try {
-      return cuentaRepo.getCuenta(cuenta);
+      return cuentaRepo.getCuenta(id);
     } catch (SQLException e) {
       throw new Exception(LoginController.SERVICIO_NO_DISPONIBLE);
     } catch (Exception e) {
-      throw new Exception(CUENTA_NO_EXISTE);
+      return null;
     }
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  static Cuenta cuentaValida(String id, String noExiste, String inactiva) throws Exception {
+    Cuenta cuenta = buscarCuenta(id);
+    if (cuenta == null)
+      throw new Exception(noExiste);
+    if (!LoginController.ACTIVO.equalsIgnoreCase(cuenta.getEstado()))
+      throw new Exception(inactiva);
+    return cuenta;
   }
 
   //revisado y aprovado por Marcos Escobar
@@ -253,6 +381,13 @@ public class MovimientoController {
         || importe.stripTrailingZeros().scale() > 2
         || importe.precision() - importe.scale() > 10)
       throw new Exception(IMPORTE_INVALIDO);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // ECUD5, alterno 7: una cuenta en JPY no admite importes con decimales.
+  public static void validarImporteEnMoneda(BigDecimal importe, String moneda) throws Exception {
+    if (Monedas.excedeDecimales(importe, moneda))
+      throw new Exception(IMPORTE_JPY);
   }
 
   //revisado y aprovado por Marcos Escobar

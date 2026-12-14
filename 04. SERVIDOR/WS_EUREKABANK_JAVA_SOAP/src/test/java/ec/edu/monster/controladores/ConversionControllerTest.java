@@ -23,8 +23,9 @@ import org.junit.jupiter.api.function.Executable;
 class ConversionControllerTest {
   private static final Sesion EMPLEADO = new Sesion(Sesion.EMPLEADO, "E0000001");
   private static final Sesion CLIENTE = new Sesion(Sesion.CLIENTE, "00100001");
+  // revisado y aprobado por Marcos Escobar: la tasa es de un par de monedas.
   private static final TasaCambio EUR = new TasaCambio(
-    "EUR", new BigDecimal("0.8625"), LocalDate.of(2026, 12, 11), "Frankfurter"
+    "USD", "EUR", new BigDecimal("0.8625"), LocalDate.of(2026, 12, 11), "Frankfurter"
   );
 
   /** Proveedor falso: devuelve una tasa fija, o falla con el mensaje indicado. */
@@ -34,7 +35,7 @@ class ConversionControllerTest {
     String error = null;
 
     @Override
-    public TasaCambio obtenerTasa(String moneda) throws Exception {
+    public TasaCambio obtenerTasa(String origen, String destino) throws Exception {
       llamadas++;
       if (error != null)
         throw new Exception(error);
@@ -60,12 +61,15 @@ class ConversionControllerTest {
 
   // --- Monedas
 
+  // revisado y aprobado por Marcos Escobar: USD y RUB se agregan con el mantenimiento multimoneda.
   @Test
-  void listaLasOchoMonedasAdmitidasEnOrden() {
+  void listaLasDiezMonedasAdmitidasEnOrden() {
     assertEquals(
-      List.of("EUR", "GBP", "JPY", "CAD", "MXN", "BRL", "CHF", "CNY"),
+      List.of("USD", "EUR", "GBP", "JPY", "CAD", "MXN", "BRL", "CHF", "CNY", "RUB"),
       List.copyOf(ConversionController.listarMonedas().keySet())
     );
+    assertEquals("Dólar estadounidense", ConversionController.listarMonedas().get("USD"));
+    assertEquals("Rublo ruso", ConversionController.listarMonedas().get("RUB"));
   }
 
   @Test
@@ -75,7 +79,7 @@ class ConversionControllerTest {
 
   @Test
   void monedaFueraDeLaListaNoSeAdmite() {
-    for (String moneda : new String[] { "USD", "XYZ", "", null })
+    for (String moneda : new String[] { "XYZ", "", null })
       assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> ConversionController.validarMoneda(moneda));
   }
 
@@ -108,17 +112,33 @@ class ConversionControllerTest {
 
   @Test
   void elEquivalenteSeRedondeaADosDecimales() {
-    TasaCambio tasa = new TasaCambio("EUR", new BigDecimal("0.92404"), LocalDate.of(2026, 12, 12), "Frankfurter");
+    TasaCambio tasa = new TasaCambio("USD", "EUR", new BigDecimal("0.92404"), LocalDate.of(2026, 12, 12), "Frankfurter");
     assertEquals(new BigDecimal("9.24"), ConversionController.calcular(new BigDecimal("10"), tasa).getImporteConvertido());
     assertEquals(new BigDecimal("0.01"),
       ConversionController.calcular(new BigDecimal("0.01"), tasa).getImporteConvertido());
   }
 
+  // revisado y aprobado por Marcos Escobar: el equivalente lleva los decimales de la moneda de destino.
   @Test
-  void monedasConTasaAltaTambienDanDosDecimales() {
-    TasaCambio yen = new TasaCambio("JPY", new BigDecimal("155.785"), LocalDate.of(2026, 12, 12), "Frankfurter");
-    assertEquals(new BigDecimal("3115.70"),
+  void elYenSeRedondeaSinDecimales() {
+    TasaCambio yen = new TasaCambio("USD", "JPY", new BigDecimal("155.785"), LocalDate.of(2026, 12, 12), "Frankfurter");
+    assertEquals(new BigDecimal("3116"),
       ConversionController.calcular(new BigDecimal("20.00"), yen).getImporteConvertido());
+  }
+
+  @Test
+  void desdeYenElImporteOrigenNoLlevaDecimales() {
+    TasaCambio tasa = new TasaCambio("JPY", "USD", new BigDecimal("0.0064"), LocalDate.of(2026, 12, 12), "Frankfurter");
+    Conversion c = ConversionController.calcular(new BigDecimal("1000"), tasa);
+    assertEquals("JPY", c.getMonedaOrigen());
+    assertEquals(new BigDecimal("1000"), c.getImporteOrigen());
+    assertEquals(new BigDecimal("6.40"), c.getImporteConvertido());
+  }
+
+  @Test
+  void laTasaSeRedondeaAOchoDecimales() {
+    TasaCambio tasa = new TasaCambio("RUB", "USD", new BigDecimal("0.0121041234567"), LocalDate.of(2026, 12, 12), "Frankfurter");
+    assertEquals(new BigDecimal("0.01210412"), ConversionController.calcular(new BigDecimal("100"), tasa).getTasa());
   }
 
   // --- Tasa
@@ -126,21 +146,21 @@ class ConversionControllerTest {
   @Test
   void unaFallaDelProveedorDaElMensajeDelEcud() {
     falso.error = "Connection refused";
-    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> ConversionController.obtenerTasa("EUR"));
+    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> ConversionController.obtenerTasa("USD", "EUR"));
   }
 
   @Test
   void monedaRechazadaPorElProveedorSeInformaTalCual() {
     falso.error = ExchangeRateProvider.MONEDA_NO_ADMITIDA;
-    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> ConversionController.obtenerTasa("EUR"));
+    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> ConversionController.obtenerTasa("USD", "EUR"));
   }
 
   @Test
   void unaTasaInvalidaNoSeUsa() {
-    falso.tasa = new TasaCambio("EUR", BigDecimal.ZERO, LocalDate.of(2026, 12, 11), "Frankfurter");
-    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> ConversionController.obtenerTasa("EUR"));
+    falso.tasa = new TasaCambio("USD", "EUR", BigDecimal.ZERO, LocalDate.of(2026, 12, 11), "Frankfurter");
+    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> ConversionController.obtenerTasa("USD", "EUR"));
     falso.tasa = null;
-    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> ConversionController.obtenerTasa("EUR"));
+    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> ConversionController.obtenerTasa("USD", "EUR"));
   }
 
   // --- convertirMonto: validaciones previas a la base
@@ -167,51 +187,59 @@ class ConversionControllerTest {
     assertEquals(0, falso.llamadas);
   }
 
-  // --- registrarTransferenciaConversion: sin tasa ni datos válidos no se abre la transacción
+  // --- convertirMonto con la moneda de la cuenta (banco en memoria)
+  // revisado y aprobado por Marcos Escobar
 
-  @Test
-  void transferenciaConversionSinSesion() {
-    assertMensaje(MovimientoController.TOKEN_INVALIDO, () -> MovimientoController.registrarConConversion(
-      null, "00100001", "00100002", new BigDecimal("20"), "123456", "EUR"));
+  private BancoEnMemoria banco() {
+    return new BancoEnMemoria().instalar();
+  }
+
+  @AfterEach
+  void quitarBanco() {
+    BancoEnMemoria.desinstalar();
   }
 
   @Test
-  void clienteNoTransfiereDesdeOtraCuenta() {
-    assertMensaje(MovimientoController.NO_PERMITIDA, () -> MovimientoController.registrarConConversion(
-      CLIENTE, "00100002", "00100001", new BigDecimal("20"), "654321", "EUR"));
-  }
-
-  @Test
-  void cuentasIgualesSeRechazanSinConsultarLaTasa() {
-    assertMensaje(MovimientoController.CUENTAS_IGUALES, () -> MovimientoController.registrarConConversion(
-      CLIENTE, "00100001", "00100001", new BigDecimal("20"), "123456", "EUR"));
+  void laMonedaDestinoDebeSerDistintaDeLaDeLaCuenta() {
+    banco();
+    assertMensaje(ConversionController.MONEDA_IGUAL, () -> ConversionController.convertirMonto(
+      new Sesion(Sesion.CLIENTE, BancoEnMemoria.EUR), BancoEnMemoria.EUR, new BigDecimal("10"), "eur"));
     assertEquals(0, falso.llamadas);
   }
 
   @Test
-  void sinCuentaDestinoSeRechaza() {
-    assertMensaje(MovimientoController.DESTINO_NO_EXISTE, () -> MovimientoController.registrarConConversion(
-      CLIENTE, "00100001", " ", new BigDecimal("20"), "123456", "EUR"));
+  void convierteDesdeLaMonedaDeLaCuenta() throws Exception {
+    banco();
+    falso.tasa = new TasaCambio("EUR", "JPY", new BigDecimal("174.47"), LocalDate.of(2026, 12, 13), "Frankfurter");
+
+    ConversionController.Resultado r = ConversionController.convertirMonto(
+      new Sesion(Sesion.CLIENTE, BancoEnMemoria.EUR), BancoEnMemoria.EUR, new BigDecimal("10.55"), "JPY");
+
+    assertEquals("EUR", r.conversion().getMonedaOrigen());
+    assertEquals("JPY", r.conversion().getMonedaDestino());
+    assertEquals(new BigDecimal("1841"), r.conversion().getImporteConvertido());
+    assertEquals(new BigDecimal("256.70"), r.saldoRestante());
   }
 
   @Test
-  void monedaNoAdmitidaSinConsultarLaTasa() {
-    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> MovimientoController.registrarConConversion(
-      CLIENTE, "00100001", "00100002", new BigDecimal("20"), "123456", "USD"));
+  void convertirDesdeJpyConDecimalesSeRechaza() {
+    banco();
+    assertMensaje(MovimientoController.IMPORTE_JPY, () -> ConversionController.convertirMonto(
+      EMPLEADO, BancoEnMemoria.JPY, new BigDecimal("100.5"), "USD"));
+  }
+
+  @Test
+  void convertirMasQueElSaldoSeRechazaAntesDeLaTasa() {
+    banco();
+    assertMensaje(ConversionController.IMPORTE_SUPERA_SALDO, () -> ConversionController.convertirMonto(
+      EMPLEADO, BancoEnMemoria.USD, new BigDecimal("480.01"), "EUR"));
     assertEquals(0, falso.llamadas);
   }
 
   @Test
-  void sinTasaNoSeRegistraLaTransferencia() {
-    falso.error = "timeout";
-    assertMensaje(ExchangeRateProvider.TASA_NO_DISPONIBLE, () -> MovimientoController.registrarConConversion(
-      CLIENTE, "00100001", "00100002", new BigDecimal("20"), "123456", "EUR"));
-    assertEquals(1, falso.llamadas);
-  }
-
-  @Test
-  void importeInvalidoEnTransferenciaConversion() {
-    assertMensaje(MovimientoController.IMPORTE_INVALIDO, () -> MovimientoController.registrarConConversion(
-      CLIENTE, "00100001", "00100002", new BigDecimal("1.999"), "123456", "EUR"));
+  void convertirConMonedaNoAdmitidaAntesDelSaldo() {
+    banco();
+    assertMensaje(ExchangeRateProvider.MONEDA_NO_ADMITIDA, () -> ConversionController.convertirMonto(
+      EMPLEADO, BancoEnMemoria.USD, new BigDecimal("9999"), "XYZ"));
   }
 }

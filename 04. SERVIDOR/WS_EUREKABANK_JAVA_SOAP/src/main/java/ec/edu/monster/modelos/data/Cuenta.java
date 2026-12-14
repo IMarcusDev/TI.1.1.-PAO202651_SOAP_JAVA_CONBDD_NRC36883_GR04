@@ -13,6 +13,9 @@ public class Cuenta {
   private double saldo;
   //revisado y aprovado por Marcos Escobar
   private String estado;
+  // revisado y aprobado por Marcos Escobar
+  // Moneda de la cuenta (CUENTAS.MONEDA_CUENTA): USD, EUR, JPY o RUB.
+  private String moneda;
 
   public Cuenta(String id, double saldo) {
     this.id = id;
@@ -23,6 +26,12 @@ public class Cuenta {
   public Cuenta(String id, double saldo, String estado) {
     this(id, saldo);
     this.estado = estado;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public Cuenta(String id, double saldo, String estado, String moneda) {
+    this(id, saldo, estado);
+    this.moneda = moneda;
   }
 
   public String getId() {
@@ -49,5 +58,16 @@ public class Cuenta {
   //revisado y aprovado por Marcos Escobar
   public void setEstado(String estado) {
     this.estado = estado;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Una fila sin moneda (versión anterior del esquema) se trata como USD.
+  public String getMoneda() {
+    return ec.edu.monster.servicios.Monedas.deCuenta(moneda);
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public void setMoneda(String moneda) {
+    this.moneda = moneda;
   }
 }

@@ -42,6 +42,7 @@ public class MovimientoImplRepository implements MovimientoRepository {
         c.MONEDA_ORIGEN,
         c.MONEDA_DESTINO,
         c.TASA_CAMBIO,
+        c.IMPORTE_ORIGEN,
         c.IMPORTE_CONVERTIDO,
         c.FECHA_TASA,
         c.PROVEEDOR,
@@ -80,12 +81,13 @@ public class MovimientoImplRepository implements MovimientoRepository {
             movimiento.setFecha(fecha.toLocalDateTime());
 
           // revisado y aprobado por Marcos Escobar
+          // IMPORTE_ORIGEN es lo debitado en la moneda de origen (igual a VALOR_MOVIMIENTO).
           if (result.getString("MONEDA_DESTINO") != null) {
             Conversion conversion = new Conversion(
               result.getString("MONEDA_ORIGEN"),
               result.getString("MONEDA_DESTINO"),
               result.getBigDecimal("TASA_CAMBIO"),
-              result.getBigDecimal("VALOR_MOVIMIENTO"),
+              result.getBigDecimal("IMPORTE_ORIGEN"),
               result.getBigDecimal("IMPORTE_CONVERTIDO"),
               result.getDate("FECHA_TASA").toLocalDate(),
               result.getString("PROVEEDOR")

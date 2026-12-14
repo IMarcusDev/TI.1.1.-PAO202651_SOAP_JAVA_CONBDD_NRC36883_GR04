@@ -289,4 +289,43 @@ class PagoQrControllerTest {
     assertMensaje(mensaje, () -> PagoQrController.validarMotivo("x".repeat(201)));
     assertDoesNotThrow(() -> PagoQrController.validarMotivo("Cobro duplicado"));
   }
+
+  // --- Solo USD (mantenimiento multimoneda), con el banco en memoria
+  // revisado y aprobado por Marcos Escobar
+
+  @Test
+  void pagoConQrDesdeUnaCuentaEnEurSeRechaza() {
+    new BancoEnMemoria().instalar();
+    try {
+      assertMensaje(PagoQrController.QR_SOLO_USD, () -> PagoQrController.pagarQr(
+        new Sesion(Sesion.CLIENTE, BancoEnMemoria.EUR), "EUREKABANK|PAY|a3f15d8e-9a21-4e72-8d51-3c7f6b2a91d0",
+        new BigDecimal("5"), "clave-eur"));
+    } finally {
+      BancoEnMemoria.desinstalar();
+    }
+  }
+
+  @Test
+  void laReglaDeUsdVaAntesQueElImporte() {
+    new BancoEnMemoria().instalar();
+    try {
+      assertMensaje(PagoQrController.QR_SOLO_USD, () -> PagoQrController.pagarQr(
+        new Sesion(Sesion.CLIENTE, BancoEnMemoria.JPY), "EUREKABANK|PAY|a3f15d8e-9a21-4e72-8d51-3c7f6b2a91d0",
+        new BigDecimal("-1"), null));
+    } finally {
+      BancoEnMemoria.desinstalar();
+    }
+  }
+
+  @Test
+  void establecimientoConCuentaReceptoraEnEurSeRechaza() {
+    BancoEnMemoria banco = new BancoEnMemoria().instalar();
+    try {
+      assertMensaje(PagoQrController.CUENTA_NO_USD, () -> PagoQrController.registrarEstablecimiento(
+        EMPLEADO, "Panadería Monstruo", "1790012345999", "Sangolquí", null, null, BancoEnMemoria.EUR));
+      assertEquals(1, banco.rollbacks);
+    } finally {
+      BancoEnMemoria.desinstalar();
+    }
+  }
 }

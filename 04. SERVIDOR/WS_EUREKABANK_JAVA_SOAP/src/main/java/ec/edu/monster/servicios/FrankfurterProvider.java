@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 
 // revisado y aprobado por Marcos Escobar
 /**
- * Consulta GET https://api.frankfurter.dev/v2/rate/USD/{moneda} (ECUD11, paso 3) con un
+ * Consulta GET https://api.frankfurter.dev/v2/rate/{origen}/{destino} (ECUD11, paso 3) con un
  * tiempo máximo de 5 segundos y un solo intento. Lee los campos rate y date de la
  * respuesta JSON. No guarda nada: la caché está en CachedExchangeRateProvider.
  */
@@ -42,13 +42,15 @@ public class FrankfurterProvider implements ExchangeRateProvider {
     this.cliente = HttpClient.newBuilder().connectTimeout(tiempoMaximo).build();
   }
 
+  // revisado y aprobado por Marcos Escobar: tasa por par (mantenimiento multimoneda).
   @Override
-  public TasaCambio obtenerTasa(String moneda) throws Exception {
-    String codigo = moneda == null ? "" : moneda.trim().toUpperCase(Locale.ROOT);
-    if (!CODIGO.matcher(codigo).matches())
+  public TasaCambio obtenerTasa(String origen, String destino) throws Exception {
+    String desde = origen == null ? "" : origen.trim().toUpperCase(Locale.ROOT);
+    String hacia = destino == null ? "" : destino.trim().toUpperCase(Locale.ROOT);
+    if (!CODIGO.matcher(desde).matches() || !CODIGO.matcher(hacia).matches())
       throw new Exception(MONEDA_NO_ADMITIDA);
 
-    HttpRequest peticion = HttpRequest.newBuilder(URI.create(urlBase + "/rate/" + MONEDA_BASE + "/" + codigo))
+    HttpRequest peticion = HttpRequest.newBuilder(URI.create(urlBase + "/rate/" + desde + "/" + hacia))
       .timeout(tiempoMaximo)
       .header("Accept", "application/json")
       .GET()
@@ -71,11 +73,11 @@ public class FrankfurterProvider implements ExchangeRateProvider {
     if (respuesta.statusCode() != 200)
       throw new Exception(TASA_NO_DISPONIBLE);
 
-    return leer(respuesta.body(), codigo);
+    return leer(respuesta.body(), desde, hacia);
   }
 
   /** Lee rate y date; una tasa ausente, no numérica o no positiva no se usa. */
-  static TasaCambio leer(String cuerpo, String moneda) throws Exception {
+  static TasaCambio leer(String cuerpo, String origen, String destino) throws Exception {
     Matcher rate = RATE.matcher(cuerpo == null ? "" : cuerpo);
     Matcher date = DATE.matcher(cuerpo == null ? "" : cuerpo);
     if (!rate.find() || !date.find())
@@ -85,7 +87,7 @@ public class FrankfurterProvider implements ExchangeRateProvider {
       BigDecimal tasa = new BigDecimal(rate.group(1));
       if (tasa.signum() <= 0)
         throw new Exception(TASA_NO_DISPONIBLE);
-      return new TasaCambio(moneda, tasa, LocalDate.parse(date.group(1)), PROVEEDOR);
+      return new TasaCambio(origen, destino, tasa, LocalDate.parse(date.group(1)), PROVEEDOR);
     } catch (NumberFormatException | DateTimeParseException e) {
       throw new Exception(TASA_NO_DISPONIBLE, e);
     }

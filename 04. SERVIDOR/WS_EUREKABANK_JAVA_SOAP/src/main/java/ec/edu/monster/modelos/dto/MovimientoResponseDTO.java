@@ -19,7 +19,11 @@ public class MovimientoResponseDTO extends ResponseDTO {
   //revisado y aprovado por Marcos Escobar
   private BigDecimal nuevoSaldo;
   // revisado y aprobado por Marcos Escobar
-  // Solo en registrarTransferenciaConversion (ECUD3, alterno 11).
+  // registrarTransferencia (ECUD3, alterno 11): conversion es true/false; las monedas, la
+  // tasa, su fecha y el importe acreditado solo van si hubo conversión. Null (y se omiten)
+  // en depósitos, retiros y operaciones heredadas.
+  private Boolean conversion;
+  private String monedaOrigen;
   private String monedaDestino;
   private BigDecimal tasa;
   private BigDecimal importeConvertido;
@@ -56,6 +60,23 @@ public class MovimientoResponseDTO extends ResponseDTO {
   //revisado y aprovado por Marcos Escobar
   public void setNuevoSaldo(BigDecimal nuevoSaldo) {
     this.nuevoSaldo = nuevoSaldo;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public Boolean getConversion() {
+    return conversion;
+  }
+
+  public void setConversion(Boolean conversion) {
+    this.conversion = conversion;
+  }
+
+  public String getMonedaOrigen() {
+    return monedaOrigen;
+  }
+
+  public void setMonedaOrigen(String monedaOrigen) {
+    this.monedaOrigen = monedaOrigen;
   }
 
   // revisado y aprobado por Marcos Escobar

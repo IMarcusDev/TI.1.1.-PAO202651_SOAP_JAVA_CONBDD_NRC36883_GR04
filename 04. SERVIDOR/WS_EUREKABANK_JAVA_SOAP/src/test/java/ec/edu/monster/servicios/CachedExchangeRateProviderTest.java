@@ -22,11 +22,11 @@ class CachedExchangeRateProviderTest {
     boolean falla = false;
 
     @Override
-    public TasaCambio obtenerTasa(String moneda) throws Exception {
+    public TasaCambio obtenerTasa(String origen, String destino) throws Exception {
       llamadas++;
       if (falla)
         throw new Exception(TASA_NO_DISPONIBLE);
-      return new TasaCambio(moneda, new BigDecimal("0.86"), LocalDate.of(2026, 12, 11), PROVEEDOR);
+      return new TasaCambio(origen, destino, new BigDecimal("0.86"), LocalDate.of(2026, 12, 11), PROVEEDOR);
     }
   }
 
@@ -56,9 +56,9 @@ class CachedExchangeRateProviderTest {
     Reloj reloj = new Reloj();
     CachedExchangeRateProvider cache = new CachedExchangeRateProvider(falso, Duration.ofMinutes(60), reloj);
 
-    TasaCambio primera = cache.obtenerTasa("EUR");
+    TasaCambio primera = cache.obtenerTasa("USD", "EUR");
     reloj.ahora = INICIO.plus(Duration.ofMinutes(59));
-    TasaCambio segunda = cache.obtenerTasa("eur");
+    TasaCambio segunda = cache.obtenerTasa("usd", "eur");
 
     assertSame(primera, segunda);
     assertEquals(1, falso.llamadas);
@@ -70,9 +70,9 @@ class CachedExchangeRateProviderTest {
     Reloj reloj = new Reloj();
     CachedExchangeRateProvider cache = new CachedExchangeRateProvider(falso, Duration.ofMinutes(60), reloj);
 
-    cache.obtenerTasa("EUR");
+    cache.obtenerTasa("USD", "EUR");
     reloj.ahora = INICIO.plus(Duration.ofMinutes(60));
-    cache.obtenerTasa("EUR");
+    cache.obtenerTasa("USD", "EUR");
 
     assertEquals(2, falso.llamadas);
   }
@@ -83,11 +83,11 @@ class CachedExchangeRateProviderTest {
     Reloj reloj = new Reloj();
     CachedExchangeRateProvider cache = new CachedExchangeRateProvider(falso, Duration.ofMinutes(60), reloj);
 
-    cache.obtenerTasa("EUR");
+    cache.obtenerTasa("USD", "EUR");
     reloj.ahora = INICIO.plus(Duration.ofMinutes(61));
     falso.falla = true;
 
-    Exception e = assertThrows(Exception.class, () -> cache.obtenerTasa("EUR"));
+    Exception e = assertThrows(Exception.class, () -> cache.obtenerTasa("USD", "EUR"));
     assertEquals(ExchangeRateProvider.TASA_NO_DISPONIBLE, e.getMessage());
   }
 
@@ -96,11 +96,27 @@ class CachedExchangeRateProviderTest {
     ProveedorFalso falso = new ProveedorFalso();
     CachedExchangeRateProvider cache = new CachedExchangeRateProvider(falso, Duration.ofMinutes(60), new Reloj());
 
-    cache.obtenerTasa("EUR");
-    cache.obtenerTasa("GBP");
-    cache.obtenerTasa("EUR");
+    cache.obtenerTasa("USD", "EUR");
+    cache.obtenerTasa("USD", "GBP");
+    cache.obtenerTasa("USD", "EUR");
 
     assertEquals(2, falso.llamadas);
+  }
+
+  // revisado y aprobado por Marcos Escobar: la caché va por par de monedas.
+  @Test
+  void cadaParTieneSuPropiaEntrada() throws Exception {
+    ProveedorFalso falso = new ProveedorFalso();
+    CachedExchangeRateProvider cache = new CachedExchangeRateProvider(falso, Duration.ofMinutes(60), new Reloj());
+
+    TasaCambio usdEur = cache.obtenerTasa("USD", "EUR");
+    TasaCambio eurUsd = cache.obtenerTasa("EUR", "USD");
+    cache.obtenerTasa("eur", "usd");
+
+    assertEquals(2, falso.llamadas);
+    assertEquals("USD", usdEur.origen());
+    assertEquals("EUR", eurUsd.origen());
+    assertEquals("USD", eurUsd.destino());
   }
 
   @Test
@@ -109,9 +125,9 @@ class CachedExchangeRateProviderTest {
     CachedExchangeRateProvider cache = new CachedExchangeRateProvider(falso, Duration.ofMinutes(60), new Reloj());
 
     falso.falla = true;
-    assertThrows(Exception.class, () -> cache.obtenerTasa("EUR"));
+    assertThrows(Exception.class, () -> cache.obtenerTasa("USD", "EUR"));
     falso.falla = false;
-    cache.obtenerTasa("EUR");
+    cache.obtenerTasa("USD", "EUR");
 
     assertEquals(2, falso.llamadas);
   }

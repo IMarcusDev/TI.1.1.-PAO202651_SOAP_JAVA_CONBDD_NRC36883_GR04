@@ -31,7 +31,25 @@ public class DBConfig {
   public static final String VAR_PASSWORD = "EUREKABANK_DB_PASSWORD";
 
   // revisado y aprobado por Marcos Escobar
+  // Fuente de conexiones que usan las pruebas (conexiones falsas, sin base de datos).
+  public interface FuenteConexiones {
+    Connection abrir() throws SQLException;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  private static volatile FuenteConexiones fuentePruebas;
+
+  // revisado y aprobado por Marcos Escobar
+  // Solo para las pruebas; con null vuelve a la base configurada.
+  public static void usarFuente(FuenteConexiones fuente) {
+    fuentePruebas = fuente;
+  }
+
+  // revisado y aprobado por Marcos Escobar
   public static Connection getConnection() throws SQLException {
+    FuenteConexiones fuente = fuentePruebas;
+    if (fuente != null)
+      return fuente.abrir();
     String url = valor(VAR_URL, URL);
     cargarDriver(url);
     return DriverManager.getConnection(url, valor(VAR_USER, USER), valor(VAR_PASSWORD, PASSWORD));

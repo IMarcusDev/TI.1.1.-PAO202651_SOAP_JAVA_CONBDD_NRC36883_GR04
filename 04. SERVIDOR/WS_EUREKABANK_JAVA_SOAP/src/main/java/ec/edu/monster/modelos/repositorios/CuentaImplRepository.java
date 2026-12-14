@@ -19,13 +19,15 @@ import java.sql.ResultSet;
 public class CuentaImplRepository implements CuentaRepository {
 
   //revisado y aprovado por Marcos Escobar
+  // revisado y aprobado por Marcos Escobar: también lee la moneda de la cuenta.
   @Override
   public Cuenta getCuenta(String id) throws Exception {
     String sql = """
       SELECT
         c.ID_CUENTA,
         c.SALDO_CUENTA,
-        c.ESTADO_CUENTA
+        c.ESTADO_CUENTA,
+        c.MONEDA_CUENTA
       FROM CUENTAS c
       WHERE c.ID_CUENTA = ?;
     """;
@@ -44,20 +46,23 @@ public class CuentaImplRepository implements CuentaRepository {
         return new Cuenta(
           result.getString("ID_CUENTA"),
           result.getDouble("SALDO_CUENTA"),
-          result.getString("ESTADO_CUENTA")
+          result.getString("ESTADO_CUENTA"),
+          result.getString("MONEDA_CUENTA")
         );
       }
     }
   }
 
   //revisado y aprovado por Marcos Escobar
+  // revisado y aprobado por Marcos Escobar: también lee la moneda de la cuenta.
   @Override
   public Cuenta getCuentaParaActualizar(Connection connection, String id) throws Exception {
     String sql = """
       SELECT
         c.ID_CUENTA,
         c.SALDO_CUENTA,
-        c.ESTADO_CUENTA
+        c.ESTADO_CUENTA,
+        c.MONEDA_CUENTA
       FROM CUENTAS c
       WHERE c.ID_CUENTA = ?
       FOR UPDATE;
@@ -73,7 +78,8 @@ public class CuentaImplRepository implements CuentaRepository {
         return new Cuenta(
           result.getString("ID_CUENTA"),
           result.getDouble("SALDO_CUENTA"),
-          result.getString("ESTADO_CUENTA")
+          result.getString("ESTADO_CUENTA"),
+          result.getString("MONEDA_CUENTA")
         );
       }
     }

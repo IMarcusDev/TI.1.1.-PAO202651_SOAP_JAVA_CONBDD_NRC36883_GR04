@@ -22,6 +22,9 @@ public class MovimientoDTO {
   private String cuentaReferencia;
   // revisado y aprobado por Marcos Escobar
   // Solo en una transferencia con conversión (ECUD2, alterno 7); null en las demás.
+  // monedaOrigen e importeOrigen: lo debitado; monedaDestino e importeConvertido: lo acreditado.
+  private String monedaOrigen;
+  private BigDecimal importeOrigen;
   private String monedaDestino;
   private BigDecimal importeConvertido;
   private BigDecimal tasa;
@@ -70,7 +73,13 @@ public class MovimientoDTO {
     }
 
     // revisado y aprobado por Marcos Escobar
+    // El importe va en la moneda de la cuenta consultada: la de destino de una transferencia
+    // con conversión ve lo acreditado (IMPORTE_CONVERTIDO); la de origen, lo debitado.
     if (m.getConversion() != null) {
+      if (cuenta.equals(m.getCuentaDestino()) && !cuenta.equals(m.getCuentaOrigen()))
+        dto.importe = m.getConversion().getImporteConvertido();
+      dto.monedaOrigen = m.getConversion().getMonedaOrigen();
+      dto.importeOrigen = m.getConversion().getImporteOrigen();
       dto.monedaDestino = m.getConversion().getMonedaDestino();
       dto.importeConvertido = m.getConversion().getImporteConvertido();
       dto.tasa = m.getConversion().getTasa();
@@ -136,6 +145,23 @@ public class MovimientoDTO {
 
   public void setCuentaReferencia(String cuentaReferencia) {
     this.cuentaReferencia = cuentaReferencia;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public String getMonedaOrigen() {
+    return monedaOrigen;
+  }
+
+  public void setMonedaOrigen(String monedaOrigen) {
+    this.monedaOrigen = monedaOrigen;
+  }
+
+  public BigDecimal getImporteOrigen() {
+    return importeOrigen;
+  }
+
+  public void setImporteOrigen(BigDecimal importeOrigen) {
+    this.importeOrigen = importeOrigen;
   }
 
   // revisado y aprobado por Marcos Escobar
