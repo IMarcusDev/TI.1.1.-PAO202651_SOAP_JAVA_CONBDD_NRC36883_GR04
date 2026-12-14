@@ -6,7 +6,9 @@
 -- Desde la versión del 12/12/2026 los dos esquemas tienen las tablas de pagos con QR,
 -- agencias y conversiones, así que este archivo carga todo en cualquiera de los dos motores.
 -- En SQL Server ejecútelo con sqlcmd -f 65001 para que lea bien las tildes (UTF-8).
--- La tabla CONVERSIONES empieza vacía: se llena con las transferencias con conversión.
+-- 13/12/2026 (mantenimiento, migración 005): cuentas multimoneda. CUENTAS.MONEDA_CUENTA vale USD
+-- por omisión; se agregan cuentas en EUR, JPY y RUB y una transferencia de ejemplo de USD a EUR con
+-- su fila en CONVERSIONES (tasa ilustrativa 0,8625, no es la del día).
 --
 -- Usuarios de prueba (usuario o cuenta / clave):
 --   Empleados:  cajero / cajero123          empl1234 / empl1234          monster / monster9
@@ -16,6 +18,11 @@
 --               00100004 / 222222           saldo 0,00, sin movimientos
 --               cuenta 2 (msosa / msosa)    saldo 10000,00
 --               cuenta 123123 (marcos / marcos)  saldo 50,00
+--   Cuentas multimoneda (todas las anteriores están en USD):
+--               00200004 / 777777           USD, saldo 480,00 (Carmen Paredes, Quito; envió 20,00 USD a 00200001)
+--               00200001 / 333333           EUR, saldo 267,25 (Lucía Paredes, Madrid; recibió 17,25 EUR)
+--               00200002 / 444444           JPY, saldo 30000 (Kenji Morales, Tokio; el yen no usa decimales)
+--               00200003 / 555555           RUB, saldo 15000,00 (Iván Petrov, Moscú)
 --   Comercios (pagos con QR; son clientes y entran con su cuenta):
 --               00900001 / tumonster        «Supermercado TuMonster», RUC 1790012345001, saldo 0,00
 --               00900002 / ferreteria       «Ferretería El Martillo», RUC 1790067890001, establecimiento INACTIVO
@@ -80,6 +87,16 @@ insert into USUARIOS(ID_USUARIO, ID_TIPO_USUARIO, NOMBRE_USUARIO, APELLIDO_USUAR
 ('00900001', (select ID_TIPO_USUARIO from USUARIO_TIPOS where NOMBRE_TIPO_USUARIO = 'Cliente'), 'Supermercado', 'TuMonster', 'ACTIVO', 'Sangolqui', '1790012345001');
 insert into USUARIOS(ID_USUARIO, ID_TIPO_USUARIO, NOMBRE_USUARIO, APELLIDO_USUARIO, ESTADO_USUARIO, DIRECCION_USUARIO, DNI_USUARIO) values
 ('00900002', (select ID_TIPO_USUARIO from USUARIO_TIPOS where NOMBRE_TIPO_USUARIO = 'Cliente'), 'Ferretería', 'El Martillo', 'ACTIVO', 'Conocoto', '1790067890001');
+-- revisado y aprovado por Marcos Escobar
+-- Clientes de las cuentas multimoneda (migración 005).
+insert into USUARIOS(ID_USUARIO, ID_TIPO_USUARIO, NOMBRE_USUARIO, APELLIDO_USUARIO, ESTADO_USUARIO, DIRECCION_USUARIO, DNI_USUARIO) values
+('00200001', (select ID_TIPO_USUARIO from USUARIO_TIPOS where NOMBRE_TIPO_USUARIO = 'Cliente'), 'Lucía', 'Paredes', 'ACTIVO', 'Madrid', '1700000007');
+insert into USUARIOS(ID_USUARIO, ID_TIPO_USUARIO, NOMBRE_USUARIO, APELLIDO_USUARIO, ESTADO_USUARIO, DIRECCION_USUARIO, DNI_USUARIO) values
+('00200002', (select ID_TIPO_USUARIO from USUARIO_TIPOS where NOMBRE_TIPO_USUARIO = 'Cliente'), 'Kenji', 'Morales', 'ACTIVO', 'Tokio', '1700000008');
+insert into USUARIOS(ID_USUARIO, ID_TIPO_USUARIO, NOMBRE_USUARIO, APELLIDO_USUARIO, ESTADO_USUARIO, DIRECCION_USUARIO, DNI_USUARIO) values
+('00200003', (select ID_TIPO_USUARIO from USUARIO_TIPOS where NOMBRE_TIPO_USUARIO = 'Cliente'), 'Iván', 'Petrov', 'ACTIVO', 'Moscú', '1700000009');
+insert into USUARIOS(ID_USUARIO, ID_TIPO_USUARIO, NOMBRE_USUARIO, APELLIDO_USUARIO, ESTADO_USUARIO, DIRECCION_USUARIO, DNI_USUARIO) values
+('00200004', (select ID_TIPO_USUARIO from USUARIO_TIPOS where NOMBRE_TIPO_USUARIO = 'Cliente'), 'Carmen', 'Paredes', 'ACTIVO', 'Quito', '1700000010');
 
 -- Perfiles (usuario y SHA-256 de la clave).
 insert into PERFILES(ID_PERFIL, USERNAME_PERFIL, PASSWORD_PERFIL) values
@@ -104,6 +121,15 @@ insert into PERFILES(ID_PERFIL, USERNAME_PERFIL, PASSWORD_PERFIL) values
 ('00900001', 'tumonster', '9828AFA63D7A787855923F9D8979A710FBD2F1F5BB197C5175AE3C6B392EB514');
 insert into PERFILES(ID_PERFIL, USERNAME_PERFIL, PASSWORD_PERFIL) values
 ('00900002', 'ferreteria', 'D05A84FE811F5B40B71DBB13224563F7432A3CC9741C9F266F733BE9D8B65762');
+-- revisado y aprovado por Marcos Escobar
+insert into PERFILES(ID_PERFIL, USERNAME_PERFIL, PASSWORD_PERFIL) values
+('00200001', 'lparedes', '68487DC295052AA79C530E283CE698B8C6BB1B42FF0944252E1910DBECDC5425');
+insert into PERFILES(ID_PERFIL, USERNAME_PERFIL, PASSWORD_PERFIL) values
+('00200002', 'kmorales', '69F7F7A7F8BCA9970FA6F9C0B8DAD06901D3EF23FD599D3213AA5EEE5621C3E3');
+insert into PERFILES(ID_PERFIL, USERNAME_PERFIL, PASSWORD_PERFIL) values
+('00200003', 'ipetrov', 'AF41E68E1309FA29A5044CBDC36B90A3821D8807E68C7675A6C495112BC8A55F');
+insert into PERFILES(ID_PERFIL, USERNAME_PERFIL, PASSWORD_PERFIL) values
+('00200004', 'cparedes', 'EC4C88CA7F69534F10C0611C1ECD13E7C2CDF73E1B915E9FD0CF27AC10DA43FA');
 
 -- Cuentas. El saldo es el resultado de los movimientos de abajo.
 -- Fecha en formato AAAAMMDD: MariaDB y SQL Server la leen igual sin importar el idioma.
@@ -123,6 +149,17 @@ insert into CUENTAS(ID_CUENTA, ID_EMPLEADO_CREADOR, FECHA_CREACION_CUENTA, SALDO
 ('00900001', 1, '20261101', 0, 'ACTIVO');
 insert into CUENTAS(ID_CUENTA, ID_EMPLEADO_CREADOR, FECHA_CREACION_CUENTA, SALDO_CUENTA, ESTADO_CUENTA) values
 ('00900002', 1, '20261101', 0, 'ACTIVO');
+
+-- revisado y aprovado por Marcos Escobar
+-- Cuentas multimoneda: las de arriba quedan en USD (valor por omisión de MONEDA_CUENTA).
+insert into CUENTAS(ID_CUENTA, ID_EMPLEADO_CREADOR, FECHA_CREACION_CUENTA, SALDO_CUENTA, ESTADO_CUENTA, MONEDA_CUENTA) values
+('00200004', 1, '20261213', 480, 'ACTIVO', 'USD');
+insert into CUENTAS(ID_CUENTA, ID_EMPLEADO_CREADOR, FECHA_CREACION_CUENTA, SALDO_CUENTA, ESTADO_CUENTA, MONEDA_CUENTA) values
+('00200001', 1, '20261213', 267.25, 'ACTIVO', 'EUR');
+insert into CUENTAS(ID_CUENTA, ID_EMPLEADO_CREADOR, FECHA_CREACION_CUENTA, SALDO_CUENTA, ESTADO_CUENTA, MONEDA_CUENTA) values
+('00200002', 1, '20261213', 30000, 'ACTIVO', 'JPY');
+insert into CUENTAS(ID_CUENTA, ID_EMPLEADO_CREADOR, FECHA_CREACION_CUENTA, SALDO_CUENTA, ESTADO_CUENTA, MONEDA_CUENTA) values
+('00200003', 1, '20261213', 15000, 'ACTIVO', 'RUB');
 
 -- Movimientos, guardados como los registra el servidor:
 --   depósito:      origen = empleado que lo hizo, destino = cuenta
@@ -147,6 +184,24 @@ insert into MOVIMIENTOS(ID_TIPO_MOVIMIENTO, CUENTA_ORIGEN_MOVIMIENTO, CUENTA_DES
 ((select ID_TIPO_MOVIMIENTO from MOVIMIENTO_TIPOS where NOMBRE_TIPO_MOVIMIENTO = 'TRANSFERENCIA'), '00100001', '00100002', '2026-10-28T11:20:00', 200);
 insert into MOVIMIENTOS(ID_TIPO_MOVIMIENTO, CUENTA_ORIGEN_MOVIMIENTO, CUENTA_DESTINO_MOVIMIENTO, FECHA_MOVIMIENTO, VALOR_MOVIMIENTO) values
 ((select ID_TIPO_MOVIMIENTO from MOVIMIENTO_TIPOS where NOMBRE_TIPO_MOVIMIENTO = 'DEPOSITO'), 'E0000001', '00100001', '2026-11-02T08:40:00', 250);
+
+-- revisado y aprovado por Marcos Escobar
+-- Cuentas multimoneda. Cada importe está en la moneda de la cuenta que se debita o, en un depósito,
+-- de la cuenta que recibe. En la transferencia entre monedas, VALOR_MOVIMIENTO es lo debitado
+-- (20,00 USD) y CONVERSIONES guarda lo acreditado (17,25 EUR).
+-- 00200004: +500 -20 = 480 USD   00200001: +250 +17,25 = 267,25 EUR   00200002: +30000 JPY   00200003: +15000 RUB
+insert into MOVIMIENTOS(ID_TIPO_MOVIMIENTO, CUENTA_ORIGEN_MOVIMIENTO, CUENTA_DESTINO_MOVIMIENTO, FECHA_MOVIMIENTO, VALOR_MOVIMIENTO) values
+((select ID_TIPO_MOVIMIENTO from MOVIMIENTO_TIPOS where NOMBRE_TIPO_MOVIMIENTO = 'DEPOSITO'), 'E0000001', '00200004', '2026-12-13T09:00:00', 500);
+insert into MOVIMIENTOS(ID_TIPO_MOVIMIENTO, CUENTA_ORIGEN_MOVIMIENTO, CUENTA_DESTINO_MOVIMIENTO, FECHA_MOVIMIENTO, VALOR_MOVIMIENTO) values
+((select ID_TIPO_MOVIMIENTO from MOVIMIENTO_TIPOS where NOMBRE_TIPO_MOVIMIENTO = 'DEPOSITO'), 'E0000001', '00200001', '2026-12-13T09:05:00', 250);
+insert into MOVIMIENTOS(ID_TIPO_MOVIMIENTO, CUENTA_ORIGEN_MOVIMIENTO, CUENTA_DESTINO_MOVIMIENTO, FECHA_MOVIMIENTO, VALOR_MOVIMIENTO) values
+((select ID_TIPO_MOVIMIENTO from MOVIMIENTO_TIPOS where NOMBRE_TIPO_MOVIMIENTO = 'DEPOSITO'), 'E0000001', '00200002', '2026-12-13T09:10:00', 30000);
+insert into MOVIMIENTOS(ID_TIPO_MOVIMIENTO, CUENTA_ORIGEN_MOVIMIENTO, CUENTA_DESTINO_MOVIMIENTO, FECHA_MOVIMIENTO, VALOR_MOVIMIENTO) values
+((select ID_TIPO_MOVIMIENTO from MOVIMIENTO_TIPOS where NOMBRE_TIPO_MOVIMIENTO = 'DEPOSITO'), 'E0000001', '00200003', '2026-12-13T09:15:00', 15000);
+insert into MOVIMIENTOS(ID_TIPO_MOVIMIENTO, CUENTA_ORIGEN_MOVIMIENTO, CUENTA_DESTINO_MOVIMIENTO, FECHA_MOVIMIENTO, VALOR_MOVIMIENTO) values
+((select ID_TIPO_MOVIMIENTO from MOVIMIENTO_TIPOS where NOMBRE_TIPO_MOVIMIENTO = 'TRANSFERENCIA'), '00200004', '00200001', '2026-12-13T10:30:00', 20);
+insert into CONVERSIONES(ID_MOVIMIENTO, MONEDA_ORIGEN, MONEDA_DESTINO, TASA_CAMBIO, IMPORTE_ORIGEN, IMPORTE_CONVERTIDO, FECHA_TASA, PROVEEDOR, FECHA_REGISTRO) values
+((select ID_MOVIMIENTO from MOVIMIENTOS where CUENTA_ORIGEN_MOVIMIENTO = '00200004' and CUENTA_DESTINO_MOVIMIENTO = '00200001'), 'USD', 'EUR', 0.8625, 20, 17.25, '20261211', 'Frankfurter', '2026-12-13T10:30:00');
 
 -- Pagos con QR: establecimientos registrados por la empleada E0000001 y sus códigos QR
 -- (ver la tabla de códigos al inicio de este archivo). No hay pagos iniciales.

@@ -64,7 +64,23 @@ sqlcmd -S <endpoint>,1433 -U admin -P "<clave admin>" -N -C -f 65001 -d EurekaBa
 
 `-N` cifra la conexión, `-C` acepta el certificado de RDS sin instalar la CA (válido para el proyecto académico) y `-f 65001` lee los archivos como UTF-8 para que las tildes queden bien.
 
-> Los scripts de esquema **borran las tablas** si ya existen. En una base con datos reales use los scripts de `migraciones/` (solo MySQL) en lugar de volver a crear todo.
+> Los scripts de esquema **borran las tablas** si ya existen. En una base con datos reales use los scripts de `migraciones/` en lugar de volver a crear todo (001 a 004 solo existen para MySQL; 005 existe para los dos motores).
+
+### Si la base ya estaba creada: migración 005 (cuentas multimoneda, 13/12/2026)
+
+Esta actualización de mantenimiento agrega la moneda a cada cuenta: `CUENTAS.MONEDA_CUENTA` (USD, EUR, JPY o RUB; USD por omisión). Las cuentas que ya existen quedan en USD y siguen funcionando igual. Además carga cuatro cuentas de prueba (una en cada moneda) y una transferencia de ejemplo de USD a EUR.
+
+- **Si todavía no creó las bases**, no haga nada especial: los scripts de esquema y `seed.sql` del paso anterior ya incluyen este cambio.
+- **Si ya las creó con la versión del 12/12/2026**, no vuelva a ejecutar los scripts de esquema (borrarían los datos). Ejecute solo la migración 005 de su motor, con el usuario `admin`. Se puede ejecutar más de una vez sin duplicar nada:
+
+```bash
+# MySQL (Java)
+mysql -h <endpoint> -P 3306 -u admin -p --ssl-mode=REQUIRED --default-character-set=utf8mb4 EurekaBank < migraciones/005_cuentas_multimoneda.sql
+# SQL Server (.NET)
+sqlcmd -S <endpoint>,1433 -U admin -P "<clave admin>" -N -C -f 65001 -d EurekaBank -i migraciones/005_cuentas_multimoneda_SQLServer.sql
+```
+
+Al final, la migración muestra las cuatro cuentas nuevas: 00200001 EUR 267.25, 00200002 JPY 30000.00, 00200003 RUB 15000.00 y 00200004 USD 480.00.
 
 ## 3. Verificar
 
@@ -84,9 +100,9 @@ select 'PAGOS', count(*) from PAGOS union all
 select 'CONVERSIONES', count(*) from CONVERSIONES;
 ```
 
-Resultado esperado: USUARIO_TIPOS 2, MOVIMIENTO_TIPOS 5, USUARIOS 11, PERFILES 11, CUENTAS 8, MOVIMIENTOS 8, ESTABLECIMIENTOS 2, CODIGOS_QR 4, AGENCIAS 7, PAGOS 0, CONVERSIONES 0.
+Resultado esperado: USUARIO_TIPOS 2, MOVIMIENTO_TIPOS 5, USUARIOS 15, PERFILES 15, CUENTAS 12, MOVIMIENTOS 13, ESTABLECIMIENTOS 2, CODIGOS_QR 4, AGENCIAS 7, PAGOS 0, CONVERSIONES 1.
 
-Además, `select SALDO_CUENTA from CUENTAS where ID_CUENTA = '00100001'` debe devolver `500.00`.
+Además, `select SALDO_CUENTA from CUENTAS where ID_CUENTA = '00100001'` debe devolver `500.00`, y `select ID_CUENTA, MONEDA_CUENTA, SALDO_CUENTA from CUENTAS where ID_CUENTA like '002%'` debe devolver las cuatro cuentas multimoneda con los saldos de arriba.
 
 Por último, pruebe que el usuario de la aplicación entra: conéctese con `eurekabank_app` y su clave y ejecute `select count(*) from CUENTAS`. Si intenta crear una tabla, debe fallar por falta de permisos.
 
@@ -111,6 +127,8 @@ Cadenas de conexión de referencia (la clave va en una variable de entorno, no e
 - **Importes DECIMAL.** En .NET, `GetDouble` fallaba con DECIMAL: se lee con `Convert.ToDouble` y se escribe como `SqlDbType.Decimal(15,2)`. En Java se escribe con `setBigDecimal` redondeado a 2 decimales.
 - **Fecha del movimiento.** RDS trabaja en UTC, así que `NOW()`/`GETDATE()` guardarían la hora con 5 h de adelanto. La fecha la pone ahora la aplicación (hora de Ecuador del servidor de aplicaciones), y lo mismo la comparación de vencimiento de establecimientos.
 
+- **Cuentas multimoneda (mantenimiento, Fase 6).** Los servidores deben leer `MONEDA_CUENTA` y aplicar las reglas del ERS: importes en la moneda de cada cuenta, transferencia entre monedas distintas con conversión y una fila en `CONVERSIONES`, yen sin decimales y pagos con QR solo entre cuentas en USD. Mientras el código no se actualice, la columna no lo rompe: tiene USD por omisión.
+
 ## 6. Costos
 
 - Use solo las clases de la tabla del paso 1 y deje la instancia en Single-AZ con 20 GB.
@@ -121,10 +139,11 @@ Cadenas de conexión de referencia (la clave va en una variable de entorno, no e
 ## Archivos
 
 - `nube/00_MySQL_RDS_base_y_usuario.sql`, `nube/00_SQLServer_RDS_base_y_usuario.sql`: crean la base y el usuario de la aplicación.
-- `EurekaBank_MySQL.sql`, `EurekaBank_SQLServer.sql`: crean las 11 tablas.
+- `EurekaBank_MySQL.sql`, `EurekaBank_SQLServer.sql`: crean las 11 tablas (con `CUENTAS.MONEDA_CUENTA`).
 - `seed.sql`: datos de prueba, el mismo para los dos motores. Los usuarios y claves están en su encabezado.
-- `migraciones/001` a `004` (MySQL): actualizan una base local existente sin borrar datos.
+- `migraciones/`: actualizan una base existente sin borrar datos (001 a 004 solo MySQL; 005 en los dos motores).
   - `001`: pagos con QR.
   - `002`: agencias.
   - `003`: conversiones.
   - `004`: importes DECIMAL.
+  - `005_cuentas_multimoneda.sql` (MySQL) y `005_cuentas_multimoneda_SQLServer.sql`: moneda de la cuenta y cuentas de prueba en EUR, JPY y RUB.

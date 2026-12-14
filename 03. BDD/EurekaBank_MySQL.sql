@@ -1,6 +1,6 @@
 /*==============================================================*/
 /* EurekaBank - esquema para MySQL 8.4 (Amazon RDS) y MariaDB   */
-/* Versión Mashup en la nube - 12/12/2026                       */
+/* Versión Mashup en la nube - 13/12/2026 (multimoneda)        */
 /*==============================================================*/
 -- revisado y aprovado por Marcos Escobar
 --
@@ -11,7 +11,10 @@
 -- Cambios de esta versión:
 --   * SALDO_CUENTA y VALOR_MOVIMIENTO pasan de DOUBLE a DECIMAL(15,2) (importes exactos).
 --   * Tablas de pagos con QR (ESTABLECIMIENTOS, CODIGOS_QR, PAGOS) y de agencias (AGENCIAS).
---   * Tabla CONVERSIONES: equivalente en otra moneda de una transferencia con conversión.
+--   * Tabla CONVERSIONES: conversión aplicada en una transferencia entre monedas distintas.
+--   * 13/12/2026 (mantenimiento, migración 005): CUENTAS.MONEDA_CUENTA (USD, EUR, JPY o RUB).
+--     Una transferencia entre cuentas de distinta moneda debita en la moneda de origen y
+--     acredita el monto convertido en la moneda de destino.
 --
 -- Este archivo BORRA las tablas si ya existen: no lo ejecute sobre una base con datos reales.
 -- Para actualizar una base existente sin perder datos use los scripts de migraciones/.
@@ -79,8 +82,11 @@ create table CUENTAS
    FECHA_CREACION_CUENTA date,
    SALDO_CUENTA         decimal(15,2) not null default 0,
    ESTADO_CUENTA        varchar(20) not null default 'ACTIVO',
+   MONEDA_CUENTA        char(3) not null default 'USD', -- revisado y aprovado por Marcos Escobar
    primary key (ID_CUENTA),
-   constraint CK_ESTADO_CUENTA check (ESTADO_CUENTA in ('ACTIVO', 'ANULADO', 'CANCELADO'))
+   constraint CK_ESTADO_CUENTA check (ESTADO_CUENTA in ('ACTIVO', 'ANULADO', 'CANCELADO')),
+   constraint CK_MONEDA_CUENTA check (MONEDA_CUENTA in ('USD', 'EUR', 'JPY', 'RUB')),
+   constraint CK_SALDO_JPY check (MONEDA_CUENTA <> 'JPY' or SALDO_CUENTA = round(SALDO_CUENTA, 0))
 ) engine = InnoDB default charset = utf8mb4;
 
 -- El código busca los tipos por nombre: DEPOSITO, RETIRO, TRANSFERENCIA, PAGO QR, ANULACION QR.
@@ -250,9 +256,12 @@ alter table AGENCIAS add constraint FK_AGENCIA_EMPLEADO foreign key (ID_EMPLEADO
 /* Conversión de monedas                                        */
 /*==============================================================*/
 
--- Equivalente guardado de una transferencia con conversión (RQF-003.1). El movimiento se
--- registra siempre en USD; esta fila dice cuánto representa en la moneda de recepción.
--- IMPORTE_CONVERTIDO = IMPORTE_ORIGEN * TASA_CAMBIO, redondeado a dos decimales.
+-- revisado y aprovado por Marcos Escobar
+-- Conversión aplicada en una transferencia entre cuentas de distinta moneda (RQF-003.1).
+-- El movimiento guarda el importe DEBITADO, en la moneda de la cuenta de origen
+-- (= IMPORTE_ORIGEN); IMPORTE_CONVERTIDO es lo que se ACREDITÓ a la cuenta de destino, en su
+-- moneda: IMPORTE_ORIGEN * TASA_CAMBIO, redondeado a 2 decimales (0 si el destino es JPY).
+-- MONEDA_ORIGEN y MONEDA_DESTINO son las monedas de las dos cuentas al momento de transferir.
 create table CONVERSIONES
 (
    ID_CONVERSION        int not null auto_increment,
