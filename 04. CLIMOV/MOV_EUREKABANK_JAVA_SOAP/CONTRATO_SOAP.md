@@ -71,15 +71,15 @@ Las pruebas de `src/main/java/ec/edu/monster/pruebas/repositorios` usan estas mi
 
 Agencias (ECUD7), conversión de moneda (ECUD10 y ECUD11), transferencia con conversión (ECUD3, alterno 11) y pagos con QR. Las cuatro implementaciones del servidor (TG.1.1 a TG.1.4) publican los mismos nombres de operación, parámetros, campos y mensajes.
 
-- Servicios nuevos: `AgenciaWebService`, `ConversionWebService` y `PagoQrWebService` (`.../<Servicio>?wsdl`), con el mismo namespace `http://ws.monster.edu.ec/`. `registrarTransferenciaConversion` está en `MovimientoWebService`.
+- Servicios nuevos: `AgenciaWebService`, `ConversionWebService` y `PagoQrWebService` (`.../<Servicio>?wsdl`), con el mismo namespace `http://ws.monster.edu.ec/`. `cotizarTransferencia` está en `MovimientoWebService` (Fase 6).
 - `importe`, `latitud` y `longitud` se reciben como `BigDecimal`.
 
 | Operación | Parámetros | Campos de respuesta si `estado = OK` |
 |---|---|---|
 | `AgenciaWebService.listarAgenciasActivas` | — (sin token) | `agencias`: lista de { `codigo`, `nombre`, `direccion`, `ciudad`, `provincia`, `telefono`, `correo`, `horario`, `servicios`, `latitud`, `longitud` }. Solo agencias `ACTIVA` con coordenadas válidas |
-| `ConversionWebService.listarMonedas` | — (sin token) | `monedas`: lista de { `codigo`, `nombre` }: `EUR`, `GBP`, `JPY`, `CAD`, `MXN`, `BRL`, `CHF`, `CNY` |
-| `ConversionWebService.convertirMonto` | `token`, `cuenta`, `importe`, `monedaDestino` | `importe`, `monedaOrigen` (`USD`), `monedaDestino`, `tasa`, `importeConvertido`, `fechaTasa` (`AAAA-MM-DD`), `saldoRestante`, `proveedor` (`Frankfurter`). Solo calcula, no registra nada |
-| `MovimientoWebService.registrarTransferenciaConversion` | `token`, `cuentaOrigen`, `cuentaDestino`, `importe`, `clave`, `monedaDestino` | `numeroMovimiento`, `nuevoSaldo`, `monedaDestino`, `tasa`, `importeConvertido`, `fechaTasa` |
+| `ConversionWebService.listarMonedas` | — (sin token) | `monedas`: lista de { `codigo`, `nombre` }: `USD`, `EUR`, `GBP`, `JPY`, `CAD`, `MXN`, `BRL`, `CHF`, `CNY`, `RUB` |
+| `ConversionWebService.convertirMonto` | `token`, `cuenta`, `importe`, `monedaDestino` | `importe`, `monedaOrigen` (la de la cuenta), `monedaDestino` (distinta de la de la cuenta), `tasa`, `importeConvertido`, `fechaTasa` (`AAAA-MM-DD`), `saldoRestante`, `proveedor` (`Frankfurter`). Solo calcula, no registra nada |
+| `MovimientoWebService.cotizarTransferencia` | `token`, `cuentaOrigen`, `cuentaDestino`, `importe` | `conversion` (`true`/`false`), `importe`, `monedaOrigen`, `monedaDestino`, `importeConvertido` y, con conversión, `tasa`, `fechaTasa`, `proveedor`. «Cotización realizada correctamente». No registra nada |
 | `PagoQrWebService.consultarQr` | `token`, `contenidoQr` | `comercio`: { `nombre`, `ruc`, `direccion`, `contenidoQr` } |
 | `PagoQrWebService.pagarQr` | `token`, `contenidoQr`, `importe`, `claveIdempotencia` | `pago`: { `referencia`, `fecha`, `comercio`, `ruc`, `cuentaOrigen`, `importe`, `moneda`, `estadoPago`, `numeroMovimiento`, `nuevoSaldo` } |
 | `PagoQrWebService.consultarPago` | `token`, `referencia` | `pago` (los mismos campos) |
@@ -87,12 +87,29 @@ Agencias (ECUD7), conversión de moneda (ECUD10 y ECUD11), transferencia con con
 
 Notas:
 
-- La tasa la obtiene el servidor de Frankfurter (`GET https://api.frankfurter.dev/v2/rate/USD/<moneda>`, 5 s, caché de 60 minutos). Nunca se usa una tasa vencida: sin tasa responde «No fue posible obtener el tipo de cambio, intente más tarde». Una moneda fuera de la lista da «Moneda no admitida» y un importe mayor que el saldo, «El importe supera el saldo disponible».
-- `convertirMonto` y `registrarTransferenciaConversion` siguen las reglas de perfil de siempre: el cliente solo usa la cuenta de su sesión. En la transferencia, el cliente no envía `clave` y el empleado envía la clave de la cuenta de origen. La transferencia con conversión mueve dólares; la moneda y el equivalente quedan como información en `CONVERSIONES`.
-- En `consultarMovimientos`, una transferencia con conversión trae además `monedaDestino`, `importeConvertido`, `tasa` y `fechaTasa` (ECUD2, alterno 7). Un pago con QR llega con `tipoMovimiento` «Pago QR» y su anulación con «Anulación pago QR»; en los dos, `cuentaReferencia` es el nombre del establecimiento.
+- La tasa la obtiene el servidor de Frankfurter (`GET https://api.frankfurter.dev/v2/rate/<origen>/<destino>`, 5 s, caché de 60 minutos por par). Nunca se usa una tasa vencida: sin tasa responde «No fue posible obtener el tipo de cambio, intente más tarde». Una moneda fuera de la lista da «Moneda no admitida» y un importe mayor que el saldo, «El importe supera el saldo disponible».
+- `convertirMonto` y `cotizarTransferencia` siguen las reglas de perfil de siempre: el cliente solo usa la cuenta de su sesión. `cotizarTransferencia` no pide `clave`; en `registrarTransferencia` el cliente no envía `clave` y el empleado envía la clave de la cuenta de origen.
+- En `consultarMovimientos`, una transferencia con conversión trae además `monedaOrigen`, `importeOrigen`, `monedaDestino`, `importeConvertido`, `tasa` y `fechaTasa` (ECUD2, alterno 7); `importe` va en la moneda de la cuenta consultada. Un pago con QR llega con `tipoMovimiento` «Pago QR» y su anulación con «Anulación pago QR»; en los dos, `cuentaReferencia` es el nombre del establecimiento.
 - El contenido del QR es `EUREKABANK|PAY|<UUID>`. `pagarQr` es solo para el cliente y paga desde la cuenta de su sesión. `claveIdempotencia` es obligatoria (máximo 64 caracteres): repetir la misma clave devuelve el mismo pago con el mensaje «El pago ya fue registrado anteriormente», sin debitar otra vez.
 - Mensajes de éxito: «Consulta de agencias exitosa», «Consulta de monedas exitosa», «Conversión realizada correctamente», «Transferencia registrada correctamente», «Código QR válido», «Pago realizado correctamente», «Consulta de pago exitosa», «Consulta de pagos exitosa». Errores del QR: «El código QR no existe», «El código QR no se encuentra activo», «El código QR ha expirado», «El establecimiento no se encuentra activo».
 - Solo para el cliente web (perfil empleado), no los usa el móvil: `Agencia` `registrarAgencia`, `listarAgencias`, `cambiarEstadoAgencia` (ECUD9); `PagoQr` `registrarEstablecimiento`, `listarEstablecimientos` (ECUD12) y `anularPago` (ECUD15).
+
+## Cuentas multimoneda (Fase 6)
+
+<!-- revisado y aprobado por Marcos Escobar -->
+Desde el mantenimiento multimoneda cada cuenta está en USD, EUR, JPY o RUB (`moneda` de `consultarMovimientos`). Se quitó `registrarTransferenciaConversion`: la conversión la decide el servidor según las monedas de las dos cuentas.
+
+| Operación | Parámetros | Cambios en la respuesta |
+|---|---|---|
+| `MovimientoWebService.registrarTransferencia` | los de siempre | `conversion` (`true`/`false`) siempre; con conversión también `monedaOrigen`, `monedaDestino`, `importeConvertido`, `tasa`, `fechaTasa`. `nuevoSaldo` va en la moneda de origen |
+| `MovimientoWebService.cotizarTransferencia` | `token`, `cuentaOrigen`, `cuentaDestino`, `importe` | ver la tabla de arriba. Con la misma moneda, `conversion` es `false` e `importeConvertido` es el mismo `importe` |
+| `ConversionWebService.convertirMonto` | los de siempre | `monedaOrigen` es la moneda de la cuenta |
+
+- Entre monedas distintas se debita `importe` en la moneda de origen y se acredita `importeConvertido` en la de destino, redondeado a sus decimales (JPY sin decimales, las demás con dos). La fila de `CONVERSIONES` se guarda en la misma transacción. Sin tasa no se registra nada.
+- Orden de validación (RQF-005): importe → cuenta existe y está activa → JPY sin decimales («El importe en JPY no admite decimales») → clave (empleado) → saldo → cuenta destino. Si el equivalente redondea a cero se responde «El importe debe ser mayor que cero y tener como máximo dos decimales».
+- `convertirMonto` con la moneda de la cuenta: «La moneda destino debe ser distinta de la moneda de la cuenta».
+- Pagos con QR solo en USD: `pagarQr` desde otra moneda responde «El pago con QR solo está disponible para cuentas en USD» y `registrarEstablecimiento` con una cuenta receptora en otra moneda, «La cuenta receptora debe estar en USD».
+- Las operaciones heredadas (`deposito`, `retiro`, `transferencia`) siguen las mismas reglas: una transferencia heredada entre monedas distintas también convierte.
 
 ## Servicios externos que usa el móvil (Fase 4)
 
@@ -101,4 +118,4 @@ Los llama el teléfono directamente, nunca el servidor; la ubicación del usuari
 
 - Teselas del mapa: `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (osmdroid en Android, Mapsui en MAUI) con el User-Agent `EurekaBank-Movil/1.0 (ESPE NRC36883)` y la atribución «© OpenStreetMap contributors».
 - Rutas (ECUD8): `GET https://router.project-osrm.org/route/v1/driving/{lonOrigen},{latOrigen};{lonAgencia},{latAgencia}?alternatives=3&overview=full&steps=true&geometries=geojson`, 10 s, hasta 3 rutas; sin ruta → «No se encontró una ruta hacia la agencia», cualquier otro fallo → «No fue posible calcular la ruta, intente más tarde».
-- La tasa de cambio nunca se pide desde el móvil: la calcula el servidor (`convertirMonto`, `registrarTransferenciaConversion`).
+- La tasa de cambio nunca se pide desde el móvil: la calcula el servidor (`convertirMonto`, `cotizarTransferencia`, `registrarTransferencia`).

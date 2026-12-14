@@ -220,17 +220,29 @@
 <xsd:import namespace="http://ws.monster.edu.ec/" schemaLocation="http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/MovimientoWebService?xsd=1"/>
 </xsd:schema>
 </types>
-<message name="consultarMovimientos">
-<part name="parameters" element="tns:consultarMovimientos"/>
+<message name="registrarDeposito">
+<part name="parameters" element="tns:registrarDeposito"/>
 </message>
-<message name="consultarMovimientosResponse">
-<part name="parameters" element="tns:consultarMovimientosResponse"/>
+<message name="registrarDepositoResponse">
+<part name="parameters" element="tns:registrarDepositoResponse"/>
 </message>
-<message name="registrarTransferencia">
-<part name="parameters" element="tns:registrarTransferencia"/>
+<message name="registrarRetiro">
+<part name="parameters" element="tns:registrarRetiro"/>
 </message>
-<message name="registrarTransferenciaResponse">
-<part name="parameters" element="tns:registrarTransferenciaResponse"/>
+<message name="registrarRetiroResponse">
+<part name="parameters" element="tns:registrarRetiroResponse"/>
+</message>
+<message name="consultarCliente">
+<part name="parameters" element="tns:consultarCliente"/>
+</message>
+<message name="consultarClienteResponse">
+<part name="parameters" element="tns:consultarClienteResponse"/>
+</message>
+<message name="transferencia">
+<part name="parameters" element="tns:transferencia"/>
+</message>
+<message name="transferenciaResponse">
+<part name="parameters" element="tns:transferenciaResponse"/>
 </message>
 <message name="deposito">
 <part name="parameters" element="tns:deposito"/>
@@ -244,44 +256,40 @@
 <message name="retiroResponse">
 <part name="parameters" element="tns:retiroResponse"/>
 </message>
-<message name="registrarTransferenciaConversion">
-<part name="parameters" element="tns:registrarTransferenciaConversion"/>
+<message name="consultarMovimientos">
+<part name="parameters" element="tns:consultarMovimientos"/>
 </message>
-<message name="registrarTransferenciaConversionResponse">
-<part name="parameters" element="tns:registrarTransferenciaConversionResponse"/>
+<message name="consultarMovimientosResponse">
+<part name="parameters" element="tns:consultarMovimientosResponse"/>
 </message>
-<message name="transferencia">
-<part name="parameters" element="tns:transferencia"/>
+<message name="registrarTransferencia">
+<part name="parameters" element="tns:registrarTransferencia"/>
 </message>
-<message name="transferenciaResponse">
-<part name="parameters" element="tns:transferenciaResponse"/>
+<message name="registrarTransferenciaResponse">
+<part name="parameters" element="tns:registrarTransferenciaResponse"/>
 </message>
-<message name="registrarRetiro">
-<part name="parameters" element="tns:registrarRetiro"/>
+<message name="cotizarTransferencia">
+<part name="parameters" element="tns:cotizarTransferencia"/>
 </message>
-<message name="registrarRetiroResponse">
-<part name="parameters" element="tns:registrarRetiroResponse"/>
-</message>
-<message name="registrarDeposito">
-<part name="parameters" element="tns:registrarDeposito"/>
-</message>
-<message name="registrarDepositoResponse">
-<part name="parameters" element="tns:registrarDepositoResponse"/>
-</message>
-<message name="consultarCliente">
-<part name="parameters" element="tns:consultarCliente"/>
-</message>
-<message name="consultarClienteResponse">
-<part name="parameters" element="tns:consultarClienteResponse"/>
+<message name="cotizarTransferenciaResponse">
+<part name="parameters" element="tns:cotizarTransferenciaResponse"/>
 </message>
 <portType name="MovimientoWebService">
-<operation name="consultarMovimientos">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosRequest" message="tns:consultarMovimientos"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosResponse" message="tns:consultarMovimientosResponse"/>
+<operation name="registrarDeposito">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarDepositoRequest" message="tns:registrarDeposito"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarDepositoResponse" message="tns:registrarDepositoResponse"/>
 </operation>
-<operation name="registrarTransferencia">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaRequest" message="tns:registrarTransferencia"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaResponse" message="tns:registrarTransferenciaResponse"/>
+<operation name="registrarRetiro">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarRetiroRequest" message="tns:registrarRetiro"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarRetiroResponse" message="tns:registrarRetiroResponse"/>
+</operation>
+<operation name="consultarCliente">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteRequest" message="tns:consultarCliente"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteResponse" message="tns:consultarClienteResponse"/>
+</operation>
+<operation name="transferencia">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaRequest" message="tns:transferencia"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaResponse" message="tns:transferenciaResponse"/>
 </operation>
 <operation name="deposito">
 <input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/depositoRequest" message="tns:deposito"/>
@@ -291,30 +299,22 @@
 <input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/retiroRequest" message="tns:retiro"/>
 <output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/retiroResponse" message="tns:retiroResponse"/>
 </operation>
-<operation name="registrarTransferenciaConversion">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaConversionRequest" message="tns:registrarTransferenciaConversion"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaConversionResponse" message="tns:registrarTransferenciaConversionResponse"/>
+<operation name="consultarMovimientos">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosRequest" message="tns:consultarMovimientos"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosResponse" message="tns:consultarMovimientosResponse"/>
 </operation>
-<operation name="transferencia">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaRequest" message="tns:transferencia"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/transferenciaResponse" message="tns:transferenciaResponse"/>
+<operation name="registrarTransferencia">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaRequest" message="tns:registrarTransferencia"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaResponse" message="tns:registrarTransferenciaResponse"/>
 </operation>
-<operation name="registrarRetiro">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarRetiroRequest" message="tns:registrarRetiro"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarRetiroResponse" message="tns:registrarRetiroResponse"/>
-</operation>
-<operation name="registrarDeposito">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarDepositoRequest" message="tns:registrarDeposito"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/registrarDepositoResponse" message="tns:registrarDepositoResponse"/>
-</operation>
-<operation name="consultarCliente">
-<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteRequest" message="tns:consultarCliente"/>
-<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/consultarClienteResponse" message="tns:consultarClienteResponse"/>
+<operation name="cotizarTransferencia">
+<input wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/cotizarTransferenciaRequest" message="tns:cotizarTransferencia"/>
+<output wsam:Action="http://ws.monster.edu.ec/MovimientoWebService/cotizarTransferenciaResponse" message="tns:cotizarTransferenciaResponse"/>
 </operation>
 </portType>
 <binding name="MovimientoWebServicePortBinding" type="tns:MovimientoWebService">
 <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
-<operation name="consultarMovimientos">
+<operation name="registrarDeposito">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -323,7 +323,25 @@
 <soap:body use="literal"/>
 </output>
 </operation>
-<operation name="registrarTransferencia">
+<operation name="registrarRetiro">
+<soap:operation soapAction=""/>
+<input>
+<soap:body use="literal"/>
+</input>
+<output>
+<soap:body use="literal"/>
+</output>
+</operation>
+<operation name="consultarCliente">
+<soap:operation soapAction=""/>
+<input>
+<soap:body use="literal"/>
+</input>
+<output>
+<soap:body use="literal"/>
+</output>
+</operation>
+<operation name="transferencia">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -350,7 +368,7 @@
 <soap:body use="literal"/>
 </output>
 </operation>
-<operation name="registrarTransferenciaConversion">
+<operation name="consultarMovimientos">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -359,7 +377,7 @@
 <soap:body use="literal"/>
 </output>
 </operation>
-<operation name="transferencia">
+<operation name="registrarTransferencia">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -368,25 +386,7 @@
 <soap:body use="literal"/>
 </output>
 </operation>
-<operation name="registrarRetiro">
-<soap:operation soapAction=""/>
-<input>
-<soap:body use="literal"/>
-</input>
-<output>
-<soap:body use="literal"/>
-</output>
-</operation>
-<operation name="registrarDeposito">
-<soap:operation soapAction=""/>
-<input>
-<soap:body use="literal"/>
-</input>
-<output>
-<soap:body use="literal"/>
-</output>
-</operation>
-<operation name="consultarCliente">
+<operation name="cotizarTransferencia">
 <soap:operation soapAction=""/>
 <input>
 <soap:body use="literal"/>
@@ -411,6 +411,10 @@
 
 <xs:element name="consultarMovimientosResponse" type="tns:consultarMovimientosResponse"/>
 
+<xs:element name="cotizarTransferencia" type="tns:cotizarTransferencia"/>
+
+<xs:element name="cotizarTransferenciaResponse" type="tns:cotizarTransferenciaResponse"/>
+
 <xs:element name="deposito" type="tns:deposito"/>
 
 <xs:element name="depositoResponse" type="tns:depositoResponse"/>
@@ -425,10 +429,6 @@
 
 <xs:element name="registrarTransferencia" type="tns:registrarTransferencia"/>
 
-<xs:element name="registrarTransferenciaConversion" type="tns:registrarTransferenciaConversion"/>
-
-<xs:element name="registrarTransferenciaConversionResponse" type="tns:registrarTransferenciaConversionResponse"/>
-
 <xs:element name="registrarTransferenciaResponse" type="tns:registrarTransferenciaResponse"/>
 
 <xs:element name="retiro" type="tns:retiro"/>
@@ -438,45 +438,6 @@
 <xs:element name="transferencia" type="tns:transferencia"/>
 
 <xs:element name="transferenciaResponse" type="tns:transferenciaResponse"/>
-
-<xs:complexType name="registrarTransferencia">
-<xs:sequence>
-<xs:element name="token" type="xs:string" minOccurs="0"/>
-<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
-<xs:element name="cuentaDestino" type="xs:string" minOccurs="0"/>
-<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
-<xs:element name="clave" type="xs:string" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="registrarTransferenciaResponse">
-<xs:sequence>
-<xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="movimientoResponseDTO">
-<xs:complexContent>
-<xs:extension base="tns:responseDTO">
-<xs:sequence>
-<xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
-<xs:element name="idMovimiento" type="xs:int"/>
-<xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
-<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
-<xs:element name="nuevoSaldo" type="xs:decimal" minOccurs="0"/>
-<xs:element name="numeroMovimiento" type="xs:int"/>
-<xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
-</xs:sequence>
-</xs:extension>
-</xs:complexContent>
-</xs:complexType>
-
-<xs:complexType name="responseDTO" abstract="true">
-<xs:sequence>
-<xs:element name="estado" type="tns:estadosEnum" minOccurs="0"/>
-<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
 
 <xs:complexType name="consultarCliente">
 <xs:sequence>
@@ -502,6 +463,13 @@
 </xs:complexContent>
 </xs:complexType>
 
+<xs:complexType name="responseDTO" abstract="true">
+<xs:sequence>
+<xs:element name="estado" type="tns:estadosEnum" minOccurs="0"/>
+<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
 <xs:complexType name="clienteDTO">
 <xs:sequence>
 <xs:element name="apellido" type="xs:string" minOccurs="0"/>
@@ -522,19 +490,70 @@
 </xs:sequence>
 </xs:complexType>
 
-<xs:complexType name="transferencia">
+<xs:complexType name="registrarTransferencia">
 <xs:sequence>
 <xs:element name="token" type="xs:string" minOccurs="0"/>
-<xs:element name="cuenta_origen" type="xs:string" minOccurs="0"/>
-<xs:element name="cuenta_destino" type="xs:string" minOccurs="0"/>
-<xs:element name="valor" type="xs:double"/>
+<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="clave" type="xs:string" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
 
-<xs:complexType name="transferenciaResponse">
+<xs:complexType name="registrarTransferenciaResponse">
 <xs:sequence>
 <xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
 </xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="movimientoResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="conversion" type="xs:boolean" minOccurs="0"/>
+<xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
+<xs:element name="idMovimiento" type="xs:int"/>
+<xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="nuevoSaldo" type="xs:decimal" minOccurs="0"/>
+<xs:element name="numeroMovimiento" type="xs:int"/>
+<xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
+</xs:complexType>
+
+<xs:complexType name="cotizarTransferencia">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="cuentaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="cotizarTransferenciaResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:cotizacionResponseDTO" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="cotizacionResponseDTO">
+<xs:complexContent>
+<xs:extension base="tns:responseDTO">
+<xs:sequence>
+<xs:element name="conversion" type="xs:boolean" minOccurs="0"/>
+<xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
+<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
+<xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaOrigen" type="xs:string" minOccurs="0"/>
+<xs:element name="proveedor" type="xs:string" minOccurs="0"/>
+<xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
+</xs:sequence>
+</xs:extension>
+</xs:complexContent>
 </xs:complexType>
 
 <xs:complexType name="registrarRetiro">
@@ -552,18 +571,16 @@
 </xs:sequence>
 </xs:complexType>
 
-<xs:complexType name="registrarTransferenciaConversion">
+<xs:complexType name="transferencia">
 <xs:sequence>
 <xs:element name="token" type="xs:string" minOccurs="0"/>
-<xs:element name="cuentaOrigen" type="xs:string" minOccurs="0"/>
-<xs:element name="cuentaDestino" type="xs:string" minOccurs="0"/>
-<xs:element name="importe" type="xs:decimal" minOccurs="0"/>
-<xs:element name="clave" type="xs:string" minOccurs="0"/>
-<xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta_origen" type="xs:string" minOccurs="0"/>
+<xs:element name="cuenta_destino" type="xs:string" minOccurs="0"/>
+<xs:element name="valor" type="xs:double"/>
 </xs:sequence>
 </xs:complexType>
 
-<xs:complexType name="registrarTransferenciaConversionResponse">
+<xs:complexType name="transferenciaResponse">
 <xs:sequence>
 <xs:element name="return" type="tns:movimientoResponseDTO" minOccurs="0"/>
 </xs:sequence>
@@ -645,7 +662,9 @@
 <xs:element name="fechaTasa" type="xs:string" minOccurs="0"/>
 <xs:element name="importe" type="xs:decimal" minOccurs="0"/>
 <xs:element name="importeConvertido" type="xs:decimal" minOccurs="0"/>
+<xs:element name="importeOrigen" type="xs:decimal" minOccurs="0"/>
 <xs:element name="monedaDestino" type="xs:string" minOccurs="0"/>
+<xs:element name="monedaOrigen" type="xs:string" minOccurs="0"/>
 <xs:element name="numeroMovimiento" type="xs:int"/>
 <xs:element name="tasa" type="xs:decimal" minOccurs="0"/>
 <xs:element name="tipoMovimiento" type="xs:string" minOccurs="0"/>
@@ -705,19 +724,27 @@
          <cuenta>00100001</cuenta>
       </ws:consultarMovimientos>
    </soapenv:Body>
-</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosRequest"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="94516fe1-55e4-408b-a5f7-04f016d05442" isOneWay="false" action="" name="registrarTransferenciaConversion" bindingOperationName="registrarTransferenciaConversion" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="e100225e-4582-4287-b0df-e4bbc8a2af40" name="Request 1"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/MovimientoWebService</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://ws.monster.edu.ec/">
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://ws.monster.edu.ec/MovimientoWebService/consultarMovimientosRequest"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="454f6f11-e767-4464-8577-0141ec6b657d" isOneWay="false" action="" name="cotizarTransferencia" bindingOperationName="cotizarTransferencia" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="8ddc71eb-e20f-4961-a961-00b3330d59e0" name="USD a EUR (Fase 6)"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/MovimientoWebService</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://ws.monster.edu.ec/">
    <soapenv:Header/>
    <soapenv:Body>
-      <ws:registrarTransferenciaConversion>
+      <ws:cotizarTransferencia>
          <token>${#Project#tokenCliente}</token>
          <cuentaOrigen>00100001</cuentaOrigen>
-         <cuentaDestino>00100002</cuentaDestino>
+         <cuentaDestino>00200001</cuentaDestino>
          <importe>20.00</importe>
-         <clave></clave>
-         <monedaDestino>EUR</monedaDestino>
-      </ws:registrarTransferenciaConversion>
+      </ws:cotizarTransferencia>
    </soapenv:Body>
-</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://ws.monster.edu.ec/MovimientoWebService/registrarTransferenciaConversionRequest"/><con:wsrmConfig version="1.2"/></con:call></con:operation></con:interface><con:interface xsi:type="con:WsdlInterface" id="e6f458d2-09ab-4cf4-bef4-929c24dd4173" wsaVersion="NONE" name="AgenciaWebServicePortBinding" type="wsdl" bindingName="{http://ws.monster.edu.ec/}AgenciaWebServicePortBinding" soapVersion="1_1" anonymous="optional" definition="http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:settings/><con:definitionCache type="TEXT" rootPart="http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService?wsdl"><con:part><con:url>http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService?wsdl</con:url><con:content><![CDATA[<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><!-- Generated by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><definitions xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd" xmlns:wsp="http://www.w3.org/ns/ws-policy" xmlns:wsp1_2="http://schemas.xmlsoap.org/ws/2004/09/policy" xmlns:wsam="http://www.w3.org/2007/05/addressing/metadata" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://ws.monster.edu.ec/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://schemas.xmlsoap.org/wsdl/" targetNamespace="http://ws.monster.edu.ec/" name="AgenciaWebService">
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://ws.monster.edu.ec/MovimientoWebService/cotizarTransferenciaRequest"/><con:wsrmConfig version="1.2"/></con:call><con:call id="4b582bb6-9c68-4fdb-bb11-18373782c13c" name="JPY con decimales"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/MovimientoWebService</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://ws.monster.edu.ec/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ws:cotizarTransferencia>
+         <token>${#Project#tokenEmpleado}</token>
+         <cuentaOrigen>00200002</cuentaOrigen>
+         <cuentaDestino>00200004</cuentaDestino>
+         <importe>100.50</importe>
+      </ws:cotizarTransferencia>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://ws.monster.edu.ec/MovimientoWebService/cotizarTransferenciaRequest"/><con:wsrmConfig version="1.2"/></con:call></con:operation></con:interface><con:interface xsi:type="con:WsdlInterface" id="e6f458d2-09ab-4cf4-bef4-929c24dd4173" wsaVersion="NONE" name="AgenciaWebServicePortBinding" type="wsdl" bindingName="{http://ws.monster.edu.ec/}AgenciaWebServicePortBinding" soapVersion="1_1" anonymous="optional" definition="http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:settings/><con:definitionCache type="TEXT" rootPart="http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService?wsdl"><con:part><con:url>http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService?wsdl</con:url><con:content><![CDATA[<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><!-- Generated by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><definitions xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd" xmlns:wsp="http://www.w3.org/ns/ws-policy" xmlns:wsp1_2="http://schemas.xmlsoap.org/ws/2004/09/policy" xmlns:wsam="http://www.w3.org/2007/05/addressing/metadata" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://ws.monster.edu.ec/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://schemas.xmlsoap.org/wsdl/" targetNamespace="http://ws.monster.edu.ec/" name="AgenciaWebService">
 <types>
 <xsd:schema>
 <xsd:import namespace="http://ws.monster.edu.ec/" schemaLocation="http://localhost:8080/WS_EUREKABANK_JAVA_SOAP/AgenciaWebService?xsd=1"/>
