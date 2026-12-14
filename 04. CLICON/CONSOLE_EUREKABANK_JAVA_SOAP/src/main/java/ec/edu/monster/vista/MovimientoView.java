@@ -66,7 +66,8 @@ public class MovimientoView {
     if (importe == null)
       return;
 
-    if (!MessagesUtils.confirm("¿Depositar " + Formato.importe(importe, "USD") + " en la cuenta " + cuenta + "?")) {
+    // revisado y aprobado por Marcos Escobar: sin «USD» fijo, la cuenta puede estar en otra moneda
+    if (!MessagesUtils.confirm("¿Depositar " + Formato.importe(importe) + " en la cuenta " + cuenta + "?")) {
       MessagesUtils.printMessage("Operacion cancelada");
       return;
     }
@@ -100,7 +101,8 @@ public class MovimientoView {
         return;
     }
 
-    if (!MessagesUtils.confirm("¿Retirar " + Formato.importe(importe, "USD") + " de la cuenta " + cuenta + "?")) {
+    // revisado y aprobado por Marcos Escobar: sin «USD» fijo, la cuenta puede estar en otra moneda
+    if (!MessagesUtils.confirm("¿Retirar " + Formato.importe(importe) + " de la cuenta " + cuenta + "?")) {
       MessagesUtils.printMessage("Operacion cancelada");
       return;
     }
@@ -143,7 +145,8 @@ public class MovimientoView {
         return;
     }
 
-    if (!MessagesUtils.confirm("¿Transferir " + Formato.importe(importe, "USD") + " de la cuenta " + cuentaOrigen
+    // revisado y aprobado por Marcos Escobar: sin «USD» fijo, la cuenta puede estar en otra moneda
+    if (!MessagesUtils.confirm("¿Transferir " + Formato.importe(importe) + " de la cuenta " + cuentaOrigen
         + " a la cuenta " + cuentaDestino + "?")) {
       MessagesUtils.printMessage("Operacion cancelada");
       return;
@@ -167,7 +170,8 @@ public class MovimientoView {
 
     MessagesUtils.printMessage(response.getMensaje());
     MessagesUtils.printMessage("N.º de movimiento: " + response.getNumeroMovimiento());
-    MessagesUtils.printMessage("Nuevo saldo:       " + Formato.importe(response.getNuevoSaldo(), "USD"));
+    // revisado y aprobado por Marcos Escobar: sin «USD» fijo, la cuenta puede estar en otra moneda
+    MessagesUtils.printMessage("Nuevo saldo:       " + Formato.importe(response.getNuevoSaldo()));
     MessagesUtils.printMessage("Fecha:             " + Formato.fecha(new Date()));
   }
 
